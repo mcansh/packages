@@ -27,32 +27,35 @@ export function toHaveCookies(
       ? response.headers
       : new Headers(response.headers)
 
-  let responseCookies = headers.get("Set-Cookie")
+  let responseCookies = headers.getSetCookie()
 
-  if (!responseCookies) {
+  if (responseCookies.length === 0) {
     return {
       pass: false,
       message: () =>
         `Expected "Set-Cookie" header to be present, but it was not found`,
-      actual: headers.get("Set-Cookie"),
+      actual: headers.get("set-cookie"),
       expected: cookies,
     }
   }
 
-  // normalize formatting of cookies
   let cookiesArray = responseCookies
-    .split(",")
-    .map((cookie) => new SetCookie(cookie.trim()).toString())
+    .map((cookie) => new SetCookie(cookie).toString())
+    .sort()
+  let expectedCookies = cookies
+    .map((cookie) => new SetCookie(cookie).toString())
+    .sort()
 
   let pass = options?.strict
-    ? cookiesArray.every((cookie) => cookies.includes(cookie))
-    : cookiesArray.some((cookie) => cookies.includes(cookie))
+    ? cookiesArray.length === expectedCookies.length &&
+      cookiesArray.every((cookie, index) => cookie === expectedCookies[index])
+    : cookiesArray.some((cookie) => expectedCookies.includes(cookie))
 
   return {
     pass,
     message: () => `Expected response to have cookies: ${responseCookies}`,
     expected: cookies,
-    actual: cookiesArray.map((cookie) => cookie.toString()),
+    actual: cookiesArray,
   }
 }
 
@@ -63,9 +66,9 @@ if (import.meta.vitest) {
 
   it("toHaveCookies matcher", () => {
     let headers = new Headers()
-    headers.append("Set-Cookie", "sessionId=abc123; Path=/")
-    headers.append("Set-Cookie", "userId=xyz789; Path=/")
-    headers.append("Set-Cookie", "anotherId=def456;Path=/;httpOnly")
+    headers.append("set-cookie", "sessionId=abc123; Path=/")
+    headers.append("set-cookie", "userId=xyz789; Path=/")
+    headers.append("set-cookie", "anotherId=def456;Path=/;httpOnly")
     let response = new Response("Hello, world!", { headers })
     expect(response).toHaveCookies(["sessionId=abc123; Path=/"])
   })
@@ -83,15 +86,15 @@ if (import.meta.vitest) {
 
   it.fails("toHaveCookies matcher - negative case", () => {
     let response = new Response("Hello, world!", {
-      headers: { "Set-Cookie": "sessionId=abc123; Path=/" },
+      headers: { "set-cookie": "sessionId=abc123; Path=/" },
     })
     expect(response).toHaveCookies(["sessionId=wrongValue"])
   })
 
   it.fails("strict mode ensures all cookies are accounted for", () => {
     let headers = new Headers()
-    headers.append("Set-Cookie", "sessionId=abc123; Path=/")
-    headers.append("Set-Cookie", "userId=xyz789; Path=/")
+    headers.append("set-cookie", "sessionId=abc123; Path=/")
+    headers.append("set-cookie", "userId=xyz789; Path=/")
     let response = new Response("Hello, world!", { headers })
     expect(response).toHaveCookies(["sessionId=abc123; Path=/"], {
       strict: true,
@@ -100,12 +103,60 @@ if (import.meta.vitest) {
 
   it("strict mode ensures all cookies are accounted for", () => {
     let headers = new Headers()
-    headers.append("Set-Cookie", "sessionId=abc123; Path=/")
-    headers.append("Set-Cookie", "userId=xyz789; Path=/")
+    headers.append("set-cookie", "sessionId=abc123; Path=/")
+    headers.append("set-cookie", "userId=xyz789; Path=/")
     let response = new Response("Hello, world!", { headers })
     expect(response).toHaveCookies(
       ["sessionId=abc123; Path=/", "userId=xyz789; Path=/"],
       { strict: true },
     )
+  })
+
+  it("preserves Expires dates and multiple Set-Cookie headers", () => {
+    let headers = new Headers()
+    headers.append(
+      "set-cookie",
+      "session=abc; Expires=Wed, 21 Oct 2015 07:28:00 GMT; Path=/",
+    )
+    headers.append("set-cookie", "user=xyz; Path=/")
+    expect({ headers }).toHaveCookies(
+      [
+        "session=abc; Path=/; Expires=Wed, 21 Oct 2015 07:28:00 GMT",
+        "user=xyz; Path=/",
+      ],
+      { strict: true },
+    )
+  })
+
+  it("normalizes formatting on both sides", () => {
+    expect({
+      headers: { "set-cookie": "session=abc; Path=/; HttpOnly" },
+    }).toHaveCookies(["session=abc;path=/;httponly"], { strict: true })
+  })
+
+  it("strict mode rejects extra expected cookies and duplicate mismatches", () => {
+    let response = { headers: { "set-cookie": "session=abc; Path=/" } }
+    expect(response).not.toHaveCookies(
+      ["session=abc; Path=/", "user=xyz; Path=/"],
+      { strict: true },
+    )
+    expect(response).not.toHaveCookies(
+      ["session=abc; Path=/", "session=abc; Path=/"],
+      { strict: true },
+    )
+    let headers = new Headers()
+    headers.append("set-cookie", "session=abc; Path=/")
+    headers.append("set-cookie", "session=abc; Path=/")
+    expect({ headers }).not.toHaveCookies(
+      ["session=abc; Path=/", "user=xyz; Path=/"],
+      { strict: true },
+    )
+  })
+
+  it("non-strict mode continues to match any expected cookie", () => {
+    expect({ headers: { "set-cookie": "session=abc; Path=/" } }).toHaveCookies([
+      "session=abc; Path=/",
+      "missing=value",
+    ])
   })
 }

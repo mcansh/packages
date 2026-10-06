@@ -7,6 +7,7 @@ export default defineConfig({
     matchers: "./src/matchers/index.ts",
   },
   dts: true,
+  copy: [{ from: "./src/client.ts", to: "./dist/client.d.ts" }],
   format: "esm",
   tsconfig: "tsconfig.json",
   sourcemap: true,

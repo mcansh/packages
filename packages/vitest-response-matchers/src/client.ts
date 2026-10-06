@@ -6,11 +6,11 @@ declare namespace matchers {
     toHaveBody(): R
     toHaveCookies(cookies: Array<string>, options?: { strict?: boolean }): R
     toHaveHeader(headerName: string, expected?: string): R
-    toHaveJsonBody(expected: JsonValue): R
+    toHaveJsonBody(expected: JsonValue): Promise<void>
     toHaveStatus(status?: number): R
     toHaveStatusText(statusText?: string): R
     toHaveStrictStatusText(): R
-    toHaveTextBody(expected: string | null): R
+    toHaveTextBody(expected: string | null): Promise<void>
     toMatchResponse(expected: { status: number; statusText: string }): R
     toThrowResponse(expected: Response | ResponseInit): R
   }
