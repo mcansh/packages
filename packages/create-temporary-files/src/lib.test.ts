@@ -3,7 +3,7 @@ import Path from "node:path"
 
 import { expect, it, vi } from "vitest"
 
-import { createTemporaryFiles } from "./lib"
+import { createTemporaryFiles } from "./lib.ts"
 
 it("delegates transient retries to Node in one scope-exit disposal", async () => {
   const remove = vi.spyOn(Fsp, "rm")
