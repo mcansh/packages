@@ -6,6 +6,8 @@ During disposal, Node automatically retries removal up to three times for `EBUSY
 
 If removal still fails or another error occurs, disposal rejects and the error propagates out of the scope. If you keep a reference to the fixture, you can call `await tmp[Symbol.asyncDispose]()` again to start a new attempt.
 
+Requires Node.js 20.4.0 or newer for `Symbol.asyncDispose`. On runtimes without native `await using` syntax, transpile the example with TypeScript or another compatible compiler.
+
 ```ts
 import { createTemporaryFiles } from "@mcansh/create-temporary-files"
 
