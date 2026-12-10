@@ -5,9 +5,15 @@ on:
     types:
       - closed
 
+permissions:
+  contents: read
+
 jobs:
   cleanup:
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
     steps:
       - name: ⬇️ Checkout repo
         uses: actions/checkout@v5
