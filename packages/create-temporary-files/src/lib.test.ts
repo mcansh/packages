@@ -86,17 +86,6 @@ it("creates temporary files and cleans them up", async () => {
   await expect(Fsp.readdir(directoryPath)).rejects.toThrow();
 });
 
-it("automatically cleans up in the event of a file write error", async () => {
-  vi.spyOn(Fsp, "writeFile").mockRejectedValueOnce(new Error("Mocked error"));
-
-  expect(async () => {
-    await createTemporaryFiles({
-      filePath: "file.txt",
-      contents: "Hello, world!",
-    });
-  }).rejects.toThrow();
-});
-
 it("keeps absolute paths and safely disposes more than once", async () => {
   const tmp = await createTemporaryFiles({
     filePath: "example",
@@ -110,4 +99,55 @@ it("keeps absolute paths and safely disposes more than once", async () => {
     code: "ENOENT",
   });
   await tmp[Symbol.asyncDispose]();
+});
+
+it("waits for sibling writes before cleaning up a failed batch", async () => {
+  const error = new Error("write failed");
+  const mkdir = Fsp.mkdir;
+  const rm = Fsp.rm;
+  let directory = "";
+  let finished = false;
+  const createDirectory = vi
+    .spyOn(Fsp, "mkdir")
+    .mockImplementation(async (path, options) => {
+      directory = Path.dirname(String(path));
+      if (Path.basename(String(path)) === "bad") throw error;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      const result = await mkdir(path, options);
+      finished = true;
+      return result;
+    });
+  const remove = vi
+    .spyOn(Fsp, "rm")
+    .mockImplementation(async (path, options) => {
+      expect(finished).toBe(true);
+      await rm(path, options);
+    });
+  try {
+    await expect(
+      createTemporaryFiles(
+        { filePath: "bad/file", contents: "a" },
+        { filePath: "late/file", contents: "b" },
+      ),
+    ).rejects.toBe(error);
+    expect(directory).not.toBe("");
+    await expect(Fsp.stat(directory)).rejects.toMatchObject({ code: "ENOENT" });
+  } finally {
+    createDirectory.mockRestore();
+    remove.mockRestore();
+  }
+});
+
+it("removes the directory after a write error", async () => {
+  const error = new Error("write failed");
+  const write = vi.spyOn(Fsp, "writeFile").mockRejectedValueOnce(error);
+  try {
+    await expect(
+      createTemporaryFiles({ filePath: "file", contents: "a" }),
+    ).rejects.toBe(error);
+    const directory = Path.dirname(String(write.mock.calls[0]![0]));
+    await expect(Fsp.stat(directory)).rejects.toMatchObject({ code: "ENOENT" });
+  } finally {
+    write.mockRestore();
+  }
 });
