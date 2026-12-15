@@ -79,4 +79,13 @@ if (import.meta.vitest) {
       'Expected response header "x-cache-hit" to be present, but it was not found',
     );
   });
+
+  it("says a present header was found when asserting it is absent", () => {
+    let response = new Response("Hello, world!", {
+      headers: { "x-custom-header": "custom-value" },
+    });
+    expect(() => expect(response).not.toHaveHeader("x-custom-header")).toThrow(
+      'Expected response header "x-custom-header" to be absent, but it was found',
+    );
+  });
 }
