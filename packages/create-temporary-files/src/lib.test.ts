@@ -3,6 +3,28 @@ import Path from "node:path";
 import { expect, it, vi } from "vitest";
 import { createTemporaryFiles } from "./lib";
 
+it("shares a failed disposal and retries on the next call", async () => {
+  const tmp = await createTemporaryFiles({ filePath: "file", contents: "ok" });
+  const error = new Error("temporary removal failure");
+  const remove = vi.spyOn(Fsp, "rm").mockRejectedValueOnce(error);
+  try {
+    const first = tmp[Symbol.asyncDispose]();
+    expect(tmp[Symbol.asyncDispose]()).toBe(first);
+    await expect(first).rejects.toBe(error);
+    expect(await Fsp.readdir(tmp.directory)).toEqual(["file"]);
+
+    await tmp[Symbol.asyncDispose]();
+    await expect(Fsp.stat(tmp.directory)).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+    await tmp[Symbol.asyncDispose]();
+    expect(remove).toHaveBeenCalledTimes(2);
+  } finally {
+    remove.mockRestore();
+    await Fsp.rm(tmp.directory, { recursive: true, force: true });
+  }
+});
+
 it("creates temporary files and cleans them up", async () => {
   let directoryPath: string;
 

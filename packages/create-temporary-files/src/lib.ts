@@ -29,7 +29,13 @@ export async function createTemporaryFiles(
     directory,
     files: files.map((file) => Path.join(directory, file.filePath)),
     [Symbol.asyncDispose]() {
-      return (cleanup ??= Fsp.rm(directory, { recursive: true, force: true }));
+      cleanup ??= Fsp.rm(directory, { recursive: true, force: true }).catch(
+        (error) => {
+          cleanup = undefined;
+          throw error;
+        },
+      );
+      return cleanup;
     },
   };
 }
