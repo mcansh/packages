@@ -23,8 +23,8 @@ new UrlBuilder()
   .domain("site.com")
   .path("/path")
   .param("q", "my search")
-  .param<number>("userId", 5)
-  .param<string>("filter", "category")
+  .param("userId", 5)
+  .param("filter", "category")
   .build();
 // => "https://site.com/path?q=my+search&userId=5&filter=category"
 ```

@@ -1,9 +1,5 @@
 /**
- * Converts template strings and values into a URL string, removing any undefined or null values.
- *
- * @param {TemplateStringsArray | string} strings - The template strings or a single string.
- * @param {...unknown} values - The values to be interpolated into the template strings.
- * @returns {string} The resulting URL string.
+ * Converts template strings and values into a URL string, removing null or undefined values.
  */
 export function urlString(
   strings: TemplateStringsArray | string,
@@ -13,11 +9,7 @@ export function urlString(
 }
 
 /**
- * Converts template strings and values into a URL object, removing any undefined or null values.
- *
- * @param {TemplateStringsArray | string} strings - The template strings or a single string.
- * @param {...unknown} values - The values to be interpolated into the template strings.
- * @returns {URL} The resulting URL.
+ * Converts template strings and values into a URL object, removing null or undefined values.
  */
 export function url(
   strings: TemplateStringsArray | string,
@@ -28,14 +20,25 @@ export function url(
   }
 
   let result = "";
+  // Null and undefined leave an empty `?key=`, which is also how an intentional "" looks.
+  let nullishQueryKeys = new Map<string, number>();
 
-  // build url
-  strings.raw.forEach((string, index) => {
+  for (let [index, literal] of strings.raw.entries()) {
+    let hasHole = index < values.length;
     let value = values[index];
-    result += value ? string + value : string;
-  });
 
-  // validate url
+    if (hasHole && value == null) {
+      let key = queryKeyBeforeHole(literal);
+      if (key !== undefined) {
+        nullishQueryKeys.set(key, (nullishQueryKeys.get(key) ?? 0) + 1);
+      }
+      result += literal;
+      continue;
+    }
+
+    result += hasHole ? literal + value : literal;
+  }
+
   if (!URL.canParse(result)) {
     throw new TypeError(`Invalid URL: "${result}"`);
   }
@@ -43,14 +46,32 @@ export function url(
   let url = new URL(result);
   let searchParams = new URLSearchParams();
 
-  // loop over search params and add only if there is a value
   for (let [key, value] of url.searchParams.entries()) {
-    if (value && !["null", "undefined"].includes(value)) {
-      searchParams.set(key, value);
+    if (value === "") {
+      let remaining = nullishQueryKeys.get(key) ?? 0;
+      if (remaining > 0) {
+        nullishQueryKeys.set(key, remaining - 1);
+        continue;
+      }
     }
+    if (["null", "undefined"].includes(value)) {
+      continue;
+    }
+    searchParams.set(key, value);
   }
 
   url.search = searchParams.toString();
 
   return url;
+}
+
+function queryKeyBeforeHole(literal: string): string | undefined {
+  let match = /[?&]([^?&#=]*)=$/.exec(literal);
+  if (!match) return undefined;
+  let key = match[1] ?? "";
+  try {
+    return decodeURIComponent(key);
+  } catch {
+    return key;
+  }
 }

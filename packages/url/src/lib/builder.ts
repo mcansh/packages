@@ -9,35 +9,38 @@ const protocolsWithTrailingSlash = new Set([
   "file",
 ]);
 
+function removeLeadingTrailingSlashes(input: string): string {
+  while (input.startsWith("/")) {
+    input = input.slice(1);
+  }
+  while (input.endsWith("/")) {
+    input = input.slice(0, -1);
+  }
+  return input;
+}
+
 export class UrlBuilder {
   private protocolValue: string = "http";
   private domainValue: string = "";
+  private usernameValue?: string;
+  private passwordValue?: string;
+  private portValue?: number;
   private readonly pathSegments: string[] = [];
   private queryParams: QueryParams = {};
   private hashValue: string = "";
 
-  removeLeadingTrailingSlashes(input: string): string {
-    while (input.startsWith("/")) {
-      input = input.slice(1);
-    }
-    while (input.endsWith("/")) {
-      input = input.slice(0, -1);
-    }
-    return input;
-  }
-
   protocol(protocol: string): Omit<this, "protocol"> {
-    this.protocolValue = protocol.replace(/:$/, ""); // Remove trailing colon if present
+    this.protocolValue = protocol.replace(/:$/, "");
     return this;
   }
 
   domain(domain: string): Omit<this, "domain"> {
-    this.domainValue = this.removeLeadingTrailingSlashes(domain);
+    this.domainValue = removeLeadingTrailingSlashes(domain);
     return this;
   }
 
   path(path: string): Omit<this, "path"> {
-    this.pathSegments.push(this.removeLeadingTrailingSlashes(path));
+    this.pathSegments.push(removeLeadingTrailingSlashes(path));
     return this;
   }
 
@@ -49,24 +52,22 @@ export class UrlBuilder {
   }
 
   hash(hash: string): this {
-    // Append hash, removing leading hashes
     this.hashValue = this.hashValue + `#${hash.replace(/^#+/, "")}`;
     return this;
   }
 
   username(username: string): Omit<this, "username"> {
-    this.domainValue = `${username}@${this.domainValue}`;
+    this.usernameValue = username;
     return this;
   }
 
   password(password: string): Omit<this, "password"> {
-    const [username, domain] = this.domainValue.split("@");
-    this.domainValue = `${username}:${password}@${domain}`;
+    this.passwordValue = password;
     return this;
   }
 
   port(port: number): Omit<this, "port"> {
-    this.domainValue = `${this.domainValue}:${port}`;
+    this.portValue = port;
     return this;
   }
 
@@ -87,7 +88,6 @@ export class UrlBuilder {
     let path =
       this.pathSegments.length > 0 ? `/${this.pathSegments.join("/")}` : "";
 
-    // Handle trailing slash for certain protocols when no path is provided
     if (
       this.pathSegments.length === 0 &&
       protocolsWithTrailingSlash.has(this.protocolValue)
@@ -103,7 +103,19 @@ export class UrlBuilder {
       .join("&");
     const queryString = query ? `?${query}` : "";
     const hashString = this.hashValue ? this.hashValue : "";
+    let authority = this.domainValue;
 
-    return `${this.protocolValue}://${this.domainValue}${path}${queryString}${hashString}`;
+    if (this.portValue != null) {
+      authority = `${authority}:${this.portValue}`;
+    }
+    if (this.usernameValue != null || this.passwordValue != null) {
+      let userinfo = this.usernameValue ?? "";
+      if (this.passwordValue != null) {
+        userinfo = `${userinfo}:${this.passwordValue}`;
+      }
+      authority = `${userinfo}@${authority}`;
+    }
+
+    return `${this.protocolValue}://${authority}${path}${queryString}${hashString}`;
   }
 }

@@ -30,7 +30,7 @@ const cases = [
   [`tel://site.com`, "tel://site.com"],
   [`http://site.com`, "http://site.com/"],
   [`https://site.com`, "https://site.com/"],
-  [`https://site.com?hello`, "https://site.com/"],
+  [`https://site.com?hello`, "https://site.com/?hello="],
   [`ftp://site.com`, "ftp://site.com/"],
   [`ws://site.com`, "ws://site.com/"],
   [`wss://site.com`, "wss://site.com/"],
@@ -67,6 +67,31 @@ it("interpolated url with valid, and undefined/null values", () => {
   let q = "my search";
   let actual = urlString`https://site.com/path?q=${q}&user=${user}&filter=${filter}`;
   expect(actual).toBe("https://site.com/path?q=my+search");
+});
+
+it("keeps falsy query values other than null and undefined", () => {
+  expect(urlString`https://site.com/?n=${0}`).toBe("https://site.com/?n=0");
+  expect(urlString`https://site.com/?flag=${false}`).toBe(
+    "https://site.com/?flag=false",
+  );
+  expect(urlString`https://site.com/?q=${""}`).toBe("https://site.com/?q=");
+  expect(urlString`https://site.com/?q=${""}&user=${"ada"}`).toBe(
+    "https://site.com/?q=&user=ada",
+  );
+  expect(urlString`https://site.com/?q=${""}&user=${null}`).toBe(
+    "https://site.com/?q=",
+  );
+});
+
+it("drops a nullish query key that is not valid percent-encoding", () => {
+  expect(urlString`https://site.com/?100%=${null}`).toBe("https://site.com/");
+});
+
+it("drops a nullish query param that comes before a kept value", () => {
+  let user = null;
+  expect(urlString`https://site.com/?n=${0}&user=${user}`).toBe(
+    "https://site.com/?n=0",
+  );
 });
 
 it("static url with valid, and undefined/null values", () => {

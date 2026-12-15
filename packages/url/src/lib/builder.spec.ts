@@ -60,6 +60,51 @@ describe("UrlBuilder", () => {
     expect(url).toBe("https://user:pass@example.com/");
   });
 
+  it("builds username and password when password is set first", () => {
+    const url = new UrlBuilder()
+      .protocol("https")
+      .domain("example.com")
+      .password("pass")
+      .username("user")
+      .build();
+    expect(url).toBe("https://user:pass@example.com/");
+  });
+
+  it("builds a password set after the port", () => {
+    const url = new UrlBuilder()
+      .protocol("https")
+      .domain("example.com")
+      .port(8080)
+      .password("pass")
+      .username("user")
+      .build();
+    expect(url).toBe("https://user:pass@example.com:8080/");
+  });
+
+  it("keeps credentials when the domain is set later", () => {
+    const url = new UrlBuilder()
+      .username("user")
+      .password("pass")
+      .port(8080)
+      .protocol("https")
+      .domain("example.com")
+      .build();
+    expect(url).toBe("https://user:pass@example.com:8080/");
+  });
+
+  it("builds a password without a username", () => {
+    const url = new UrlBuilder()
+      .protocol("https")
+      .domain("example.com")
+      .password("pass")
+      .build();
+    expect(url).toBe("https://:pass@example.com/");
+  });
+
+  it("does not expose removeLeadingTrailingSlashes", () => {
+    expect("removeLeadingTrailingSlashes" in new UrlBuilder()).toBe(false);
+  });
+
   it("should build a URL with port", () => {
     const builder = new UrlBuilder();
     const url = builder
