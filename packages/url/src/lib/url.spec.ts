@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { urlString } from "./url.js";
+import { url, urlString } from "./url.js";
 
 describe("invalid", () => {
   it("not passed a url", () => {
@@ -30,7 +30,7 @@ const cases = [
   [`tel://site.com`, "tel://site.com"],
   [`http://site.com`, "http://site.com/"],
   [`https://site.com`, "https://site.com/"],
-  [`https://site.com?hello`, "https://site.com/?hello="],
+  [`https://site.com?hello`, "https://site.com/"],
   [`ftp://site.com`, "ftp://site.com/"],
   [`ws://site.com`, "ws://site.com/"],
   [`wss://site.com`, "wss://site.com/"],
@@ -69,43 +69,52 @@ it("interpolated url with valid, and undefined/null values", () => {
   expect(actual).toBe("https://site.com/path?q=my+search");
 });
 
-it("keeps falsy query values other than null and undefined", () => {
+it("omits empty values by default and keeps zero and false", () => {
+  expect(urlString`https://site.com/?q=&flag&x=${""}`).toBe(
+    "https://site.com/",
+  );
+  expect(url`https://site.com/?flag&n=${0}`.search).toBe("?n=0");
   expect(urlString`https://site.com/?n=${0}`).toBe("https://site.com/?n=0");
   expect(urlString`https://site.com/?flag=${false}`).toBe(
     "https://site.com/?flag=false",
   );
-  expect(urlString`https://site.com/?q=${""}`).toBe("https://site.com/?q=");
-  expect(urlString`https://site.com/?q=${""}&user=${"ada"}`).toBe(
+});
+
+const keepEmpty = urlString({ omitEmptyValues: false });
+
+it("keeps empty values when configured", () => {
+  expect(keepEmpty`https://site.com/?q=${""}`).toBe("https://site.com/?q=");
+  expect(keepEmpty`https://site.com/?q=${""}&user=${"ada"}`).toBe(
     "https://site.com/?q=&user=ada",
   );
-  expect(urlString`https://site.com/?q=${""}&user=${null}`).toBe(
+  expect(keepEmpty`https://site.com/?q=${""}&user=${null}`).toBe(
     "https://site.com/?q=",
   );
 });
 
 it("drops a nullish query key that is not valid percent-encoding", () => {
-  expect(urlString`https://site.com/?100%=${null}`).toBe("https://site.com/");
+  expect(keepEmpty`https://site.com/?100%=${null}`).toBe("https://site.com/");
 });
 
 it("drops a nullish value when the query key is interpolated", () => {
   let key = "foo";
-  expect(urlString`https://site.com/?${key}=${null}`).toBe("https://site.com/");
-  expect(urlString`https://site.com/?${key}=${null}&q=${"x"}`).toBe(
+  expect(keepEmpty`https://site.com/?${key}=${null}`).toBe("https://site.com/");
+  expect(keepEmpty`https://site.com/?${key}=${null}&q=${"x"}`).toBe(
     "https://site.com/?q=x",
   );
-  expect(urlString`https://site.com/?${key}=${""}`).toBe(
+  expect(keepEmpty`https://site.com/?${key}=${""}`).toBe(
     "https://site.com/?foo=",
   );
 });
 
 it("drops a nullish valueless query flag", () => {
-  expect(urlString`https://site.com/?flag${undefined}`).toBe(
+  expect(keepEmpty`https://site.com/?flag${undefined}`).toBe(
     "https://site.com/",
   );
-  expect(urlString`https://site.com/?flag${undefined}&q=${"x"}`).toBe(
+  expect(keepEmpty`https://site.com/?flag${undefined}&q=${"x"}`).toBe(
     "https://site.com/?q=x",
   );
-  expect(urlString`https://site.com/?flag${""}`).toBe(
+  expect(keepEmpty`https://site.com/?flag${""}`).toBe(
     "https://site.com/?flag=",
   );
 });
@@ -146,9 +155,9 @@ it.each(["first+name", "first%20name", "a?b", "a%20b%", "a%26b", "a%3Db", ""])(
     for (const missing of [null, undefined]) {
       const expected = new URLSearchParams(`${key}=x`).toString();
       expect(
-        urlString`https://site.com/?${key}=&${key}=x&${key}=${missing}`,
+        keepEmpty`https://site.com/?${key}=&${key}=x&${key}=${missing}`,
       ).toBe(`https://site.com/?${expected}`);
-      expect(urlString`https://site.com/?${key}=${missing}&n=0`).toBe(
+      expect(keepEmpty`https://site.com/?${key}=${missing}&n=0`).toBe(
         "https://site.com/?n=0",
       );
     }
@@ -156,25 +165,52 @@ it.each(["first+name", "first%20name", "a?b", "a%20b%", "a%26b", "a%3Db", ""])(
 );
 
 it("keeps the last retained value even when a key has multiple empty entries", () => {
-  expect(urlString`https://site.com/?q=x&q=${""}&q=${null}`).toBe(
+  expect(keepEmpty`https://site.com/?q=x&q=${""}&q=${null}`).toBe(
     "https://site.com/?q=",
   );
-  expect(urlString`https://site.com/?q=${null}&q=x&q=${undefined}`).toBe(
+  expect(keepEmpty`https://site.com/?q=${null}&q=x&q=${undefined}`).toBe(
     "https://site.com/?q=x",
   );
 });
 
 it("keeps query entries independent of fragments and paths", () => {
-  expect(urlString`https://site.com/?q=&x=1#?q=${null}`).toBe(
+  expect(keepEmpty`https://site.com/?q=&x=1#?q=${null}`).toBe(
     "https://site.com/?q=&x=1#?q=",
   );
-  expect(urlString`https://site.com/a&q=${undefined}?q=`).toBe(
+  expect(keepEmpty`https://site.com/a&q=${undefined}?q=`).toBe(
     "https://site.com/a&q=?q=",
   );
 });
 
 it("keeps partial values around nullish interpolations", () => {
   expect(
-    urlString`https://site.com/?a=x${null}&b=${undefined}y&c==${null}`,
+    keepEmpty`https://site.com/?a=x${null}&b=${undefined}y&c==${null}`,
   ).toBe("https://site.com/?a=x&b=y&c=%3D");
+});
+
+it.each([true, false])(
+  "applies omitEmptyValues=%s to both template tags",
+  (omitEmptyValues) => {
+    const options = { omitEmptyValues };
+    const expected = omitEmptyValues
+      ? "?n=0&ok=false"
+      : "?flag=&q=&n=0&ok=false";
+    const object = url(
+      options,
+    )`https://site.com/?flag&q=${""}&n=${0}&ok=${false}&x=${null}&y=undefined`;
+    expect(object).toBeInstanceOf(URL);
+    expect(object.search).toBe(expected);
+    expect(
+      urlString(
+        options,
+      )`https://site.com/?flag&q=${""}&n=${0}&ok=${false}&x=${undefined}&y=null`,
+    ).toBe("https://site.com/" + expected);
+  },
+);
+
+it("keeps the previous value when an empty duplicate is omitted", () => {
+  expect(urlString({})`https://site.com/?q=x&q=${""}`).toBe(
+    "https://site.com/?q=x",
+  );
+  expect(keepEmpty`https://site.com/?q=x&q=${""}`).toBe("https://site.com/?q=");
 });

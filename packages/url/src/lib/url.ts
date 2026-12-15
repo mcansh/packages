@@ -1,24 +1,41 @@
-/**
- * Converts template strings and values into a URL string, omitting nullish query values and the strings "null" and "undefined".
- */
-export function urlString(
-  strings: TemplateStringsArray | string,
-  ...values: Array<unknown>
-): string {
-  return url(strings, ...values).toString();
+export interface UrlOptions {
+  /** Omit bare query flags and empty strings. Defaults to true. */
+  omitEmptyValues?: boolean;
 }
 
-/**
- * Converts template strings and values into a URL object, omitting nullish query values and the strings "null" and "undefined".
- */
-export function url(
-  strings: TemplateStringsArray | string,
-  ...values: Array<unknown>
-): URL {
-  if (typeof strings === "string") {
-    throw new TypeError(`function must be used as template string`);
-  }
+type UrlTag<T> = (strings: TemplateStringsArray, ...values: unknown[]) => T;
 
+/** Build a URL string directly or configure a reusable template tag. */
+export const urlString = createTag((parsed) => parsed.href);
+
+/** Build a URL directly or configure a reusable template tag. */
+export const url = createTag((parsed) => parsed);
+
+function createTag<T>(format: (parsed: URL) => T) {
+  function tag(options: UrlOptions): UrlTag<T>;
+  function tag(strings: TemplateStringsArray | string, ...values: unknown[]): T;
+  function tag(
+    input: TemplateStringsArray | string | UrlOptions,
+    ...values: unknown[]
+  ) {
+    if (typeof input === "string") {
+      throw new TypeError("function must be used as template string");
+    }
+    if ("raw" in input) {
+      return format(parse(input, values));
+    }
+    const { omitEmptyValues } = input;
+    return (strings: TemplateStringsArray, ...values: unknown[]) =>
+      format(parse(strings, values, omitEmptyValues));
+  }
+  return tag;
+}
+
+function parse(
+  strings: TemplateStringsArray,
+  values: unknown[],
+  omitEmptyValues = true,
+): URL {
   let result = "";
   const nullishOffsets = new Set<number>();
   for (const [index, literal] of strings.raw.entries()) {
@@ -26,7 +43,7 @@ export function url(
     if (index === values.length) break;
     const value = values[index];
     if (value == null) {
-      nullishOffsets.add(result.length);
+      if (!omitEmptyValues) nullishOffsets.add(result.length);
     } else {
       result += value;
     }
@@ -41,6 +58,7 @@ export function url(
 
   const params = new URLSearchParams();
   for (const [key, value] of parsed.searchParams) {
+    if (omitEmptyValues && value === "") continue;
     if (value !== "null" && value !== "undefined") {
       params.set(key, value);
     }

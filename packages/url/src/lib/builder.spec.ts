@@ -28,6 +28,30 @@ describe("UrlBuilder", () => {
     expect(url).toBe("https://example.com/?key=value");
   });
 
+  it.each([
+    [undefined, "?q=x&n=0&ok=false"],
+    [true, "?q=x&n=0&ok=false"],
+    [false, "?q=&flag=&n=0&ok=false"],
+  ] as const)(
+    "handles empty params with omitEmptyValues=%s",
+    (omitEmptyValues, expected) => {
+      const builder =
+        omitEmptyValues === undefined
+          ? new UrlBuilder()
+          : new UrlBuilder({ omitEmptyValues });
+      const result = builder
+        .domain("example.com")
+        .param("q", "x")
+        .param("q", "")
+        .param("flag", "")
+        .param("n", 0)
+        .param("ok", false)
+        .param("missing", undefined)
+        .toURL();
+      expect(result.search).toBe(expected);
+    },
+  );
+
   it("should build a URL with hash", () => {
     const builder = new UrlBuilder();
     const url = builder

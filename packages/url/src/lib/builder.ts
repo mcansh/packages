@@ -1,3 +1,5 @@
+import type { UrlOptions } from "./url.js";
+
 type QueryParams = Record<string, string | number | boolean | undefined>;
 
 const protocolsWithTrailingSlash = new Set([
@@ -29,6 +31,12 @@ export class UrlBuilder {
   private queryParams: QueryParams = {};
   private hashValue: string = "";
 
+  private readonly omitEmptyValues: boolean;
+
+  constructor({ omitEmptyValues = true }: UrlOptions = {}) {
+    this.omitEmptyValues = omitEmptyValues;
+  }
+
   /** @deprecated Normalize slashes with domain() or path() instead. */
   removeLeadingTrailingSlashes(input: string): string {
     return removeLeadingTrailingSlashes(input);
@@ -50,7 +58,7 @@ export class UrlBuilder {
   }
 
   param(key: string, value: string | number | boolean | undefined): this {
-    if (value !== undefined) {
+    if (value !== undefined && !(this.omitEmptyValues && value === "")) {
       this.queryParams[key] = value;
     }
     return this;
