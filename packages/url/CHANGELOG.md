@@ -1,5 +1,11 @@
 # @mcansh/url
 
+## 0.3.2
+
+### Patch Changes
+
+- bebbc99: Drop the stale packageManager pin and the unused imports map.
+
 ## 0.3.1
 
 ### Patch Changes

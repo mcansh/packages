@@ -1,5 +1,11 @@
 # @mcansh/vitest-response-matchers
 
+## 0.1.1
+
+### Patch Changes
+
+- bebbc99: Drop the stale packageManager pin and the unused imports map.
+
 ## 0.1.0
 
 ### Minor Changes
