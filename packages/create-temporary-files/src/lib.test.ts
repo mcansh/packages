@@ -151,3 +151,21 @@ it("removes the directory after a write error", async () => {
     write.mockRestore();
   }
 });
+
+it("captures the input before the caller can mutate it", async () => {
+  const file = { filePath: "before", contents: "original" };
+  const pending = createTemporaryFiles(file);
+  file.filePath = "after";
+  file.contents = "changed";
+
+  await using tmp = await pending;
+  const path = Path.join(tmp.directory, "before");
+  expect(tmp.files).toEqual([path]);
+  expect(await Fsp.readFile(path, "utf8")).toBe("original");
+});
+
+it("requires at least one file at runtime", async () => {
+  await expect(
+    Reflect.apply(createTemporaryFiles, undefined, []),
+  ).rejects.toThrow("Expected at least one file");
+});
