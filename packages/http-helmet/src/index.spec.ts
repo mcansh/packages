@@ -326,19 +326,18 @@ it("throws an error on duplicate CSP keys", () => {
   );
 });
 
-it('throws an error when "Content-Security-Policy" and "Content-Security-Policy-Report-Only" are set at the same time', () => {
-  expect(() =>
-    // @ts-expect-error - this is intentional, we want to test the error
-    createSecureHeaders({
-      "Content-Security-Policy": {
-        defaultSrc: ["'self'"],
-      },
-      "Content-Security-Policy-Report-Only": {
-        defaultSrc: ["'self'"],
-      },
-    }),
-  ).toThrowErrorMatchingInlineSnapshot(
-    `[Error: createSecureHeaders: Content-Security-Policy and Content-Security-Policy-Report-Only cannot be set at the same time]`,
+it("serializes enforced and report-only CSP independently", () => {
+  const headers = createSecureHeaders({
+    "Content-Security-Policy": { defaultSrc: [SELF] },
+    "Content-Security-Policy-Report-Only": {
+      defaultSrc: [NONE],
+      reportTo: ["csp"],
+    },
+  });
+
+  expect(headers.get("Content-Security-Policy")).toBe("default-src 'self'");
+  expect(headers.get("Content-Security-Policy-Report-Only")).toBe(
+    "default-src 'none'; report-to csp",
   );
 });
 
