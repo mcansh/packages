@@ -12,16 +12,17 @@ export async function createTemporaryFiles(
   let directory = await Fsp.mkdtemp(Path.resolve("tmp-"));
   let cleanup: Promise<void> | undefined;
 
+  const writes = files.map(async (file) => {
+    const destination = Path.join(directory, file.filePath);
+    await Fsp.mkdir(Path.dirname(destination), { recursive: true });
+    await Fsp.writeFile(destination, file.contents);
+  });
+
   try {
-    await Promise.all(
-      files.map(async (file) => {
-        let destination = Path.join(directory, file.filePath);
-        await Fsp.mkdir(Path.dirname(destination), { recursive: true });
-        await Fsp.writeFile(destination, file.contents);
-      }),
-    );
+    await Promise.all(writes);
   } catch (error) {
-    await Fsp.rm(directory, { recursive: true });
+    await Promise.allSettled(writes);
+    await Fsp.rm(directory, { recursive: true, force: true });
     throw error;
   }
 
