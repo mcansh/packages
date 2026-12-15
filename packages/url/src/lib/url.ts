@@ -1,56 +1,87 @@
-/**
- * Converts template strings and values into a URL string, removing any undefined or null values.
- *
- * @param {TemplateStringsArray | string} strings - The template strings or a single string.
- * @param {...unknown} values - The values to be interpolated into the template strings.
- * @returns {string} The resulting URL string.
- */
-export function urlString(
-  strings: TemplateStringsArray | string,
-  ...values: Array<unknown>
-): string {
-  return url(strings, ...values).toString();
+export interface UrlOptions {
+  /** Omit bare query flags and empty strings. Defaults to true. */
+  omitEmptyValues?: boolean;
 }
 
-/**
- * Converts template strings and values into a URL object, removing any undefined or null values.
- *
- * @param {TemplateStringsArray | string} strings - The template strings or a single string.
- * @param {...unknown} values - The values to be interpolated into the template strings.
- * @returns {URL} The resulting URL.
- */
-export function url(
-  strings: TemplateStringsArray | string,
-  ...values: Array<unknown>
+type UrlTag<T> = (strings: TemplateStringsArray, ...values: unknown[]) => T;
+
+/** Build a URL string directly or configure a reusable template tag. */
+export const urlString = /* @__PURE__ */ createTag((parsed) => parsed.href);
+
+/** Build a URL directly or configure a reusable template tag. */
+export const url = /* @__PURE__ */ createTag((parsed) => parsed);
+
+function createTag<T>(format: (parsed: URL) => T) {
+  function tag(options: UrlOptions): UrlTag<T>;
+  function tag(strings: TemplateStringsArray | string, ...values: unknown[]): T;
+  function tag(
+    input: TemplateStringsArray | string | UrlOptions,
+    ...values: unknown[]
+  ) {
+    if (typeof input === "string") {
+      throw new TypeError("function must be used as template string");
+    }
+    if ("raw" in input) {
+      return format(parse(input, values));
+    }
+    const { omitEmptyValues } = input;
+    return (strings: TemplateStringsArray, ...values: unknown[]) =>
+      format(parse(strings, values, omitEmptyValues));
+  }
+  return tag;
+}
+
+function parse(
+  strings: TemplateStringsArray,
+  values: unknown[],
+  omitEmptyValues = true,
 ): URL {
-  if (typeof strings === "string") {
-    throw new TypeError(`function must be used as template string`);
-  }
-
   let result = "";
-
-  // build url
-  strings.raw.forEach((string, index) => {
-    let value = values[index];
-    result += value ? string + value : string;
-  });
-
-  // validate url
-  if (!URL.canParse(result)) {
-    throw new TypeError(`Invalid URL: "${result}"`);
-  }
-
-  let url = new URL(result);
-  let searchParams = new URLSearchParams();
-
-  // loop over search params and add only if there is a value
-  for (let [key, value] of url.searchParams.entries()) {
-    if (value && !["null", "undefined"].includes(value)) {
-      searchParams.set(key, value);
+  const nullishOffsets = new Set<number>();
+  for (const [index, literal] of strings.raw.entries()) {
+    result += literal;
+    if (index === values.length) break;
+    const value = values[index];
+    if (value == null) {
+      if (!omitEmptyValues) nullishOffsets.add(result.length);
+    } else {
+      result += value;
     }
   }
 
-  url.search = searchParams.toString();
+  let parsed: URL;
+  try {
+    parsed = new URL(omitNullishEntries(result, nullishOffsets));
+  } catch {
+    throw new TypeError(`Invalid URL: "${result}"`);
+  }
 
-  return url;
+  const params = new URLSearchParams();
+  for (const [key, value] of parsed.searchParams) {
+    if (omitEmptyValues && value === "") continue;
+    if (value !== "null" && value !== "undefined") {
+      params.set(key, value);
+    }
+  }
+  parsed.search = params.toString();
+  return parsed;
+}
+
+function omitNullishEntries(input: string, offsets: Set<number>): string {
+  if (offsets.size === 0) return input;
+  const start = input.indexOf("?") + 1;
+  const hash = input.indexOf("#");
+  const end = hash === -1 ? input.length : hash;
+  if (start === 0 || start >= end) return input;
+
+  let offset = start;
+  const entries = input.slice(start, end).split("&");
+  const kept = entries.filter((entry) => {
+    const missing = offsets.has(offset + entry.length);
+    offset += entry.length + 1;
+    if (!missing) return true;
+    const equals = entry.indexOf("=");
+    return equals !== -1 && equals < entry.length - 1;
+  });
+  return input.slice(0, start) + kept.join("&") + input.slice(end);
 }
