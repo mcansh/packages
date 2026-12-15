@@ -49,7 +49,7 @@ jobs:
         # publish to npm & github packages.
       - name: 🚀 PR / Publish
         id: changesets
-        uses: changesets/action@v1
+        uses: changesets/action@v2
         with:
           version-script: pnpm run changeset:version
           commit-message: "chore: Update version for release"
