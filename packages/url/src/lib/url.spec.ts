@@ -139,3 +139,42 @@ it.each([
   let actual = urlString`https://user:pass@site.com:8080/path?q=${q}&user=${user}&filter=${filter}#hash`;
   expect(actual).toBe(expected);
 });
+
+it.each(["first+name", "first%20name", "a?b", "a%20b%", "a%26b", "a%3Db", ""])(
+  "omits only the nullish occurrence of key %s",
+  (key) => {
+    for (const missing of [null, undefined]) {
+      const expected = new URLSearchParams(`${key}=x`).toString();
+      expect(
+        urlString`https://site.com/?${key}=&${key}=x&${key}=${missing}`,
+      ).toBe(`https://site.com/?${expected}`);
+      expect(urlString`https://site.com/?${key}=${missing}&n=0`).toBe(
+        "https://site.com/?n=0",
+      );
+    }
+  },
+);
+
+it("keeps the last retained value even when a key has multiple empty entries", () => {
+  expect(urlString`https://site.com/?q=x&q=${""}&q=${null}`).toBe(
+    "https://site.com/?q=",
+  );
+  expect(urlString`https://site.com/?q=${null}&q=x&q=${undefined}`).toBe(
+    "https://site.com/?q=x",
+  );
+});
+
+it("keeps query entries independent of fragments and paths", () => {
+  expect(urlString`https://site.com/?q=&x=1#?q=${null}`).toBe(
+    "https://site.com/?q=&x=1#?q=",
+  );
+  expect(urlString`https://site.com/a&q=${undefined}?q=`).toBe(
+    "https://site.com/a&q=?q=",
+  );
+});
+
+it("keeps partial values around nullish interpolations", () => {
+  expect(
+    urlString`https://site.com/?a=x${null}&b=${undefined}y&c==${null}`,
+  ).toBe("https://site.com/?a=x&b=y&c=%3D");
+});

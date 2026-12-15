@@ -60,37 +60,40 @@ describe("UrlBuilder", () => {
     expect(url).toBe("https://user:pass@example.com/");
   });
 
-  it("builds username and password when password is set first", () => {
-    const url = new UrlBuilder()
-      .protocol("https")
-      .domain("example.com")
-      .password("pass")
-      .username("user")
-      .build();
-    expect(url).toBe("https://user:pass@example.com/");
+  it("builds the same authority in every setter order", () => {
+    const setters = [
+      (builder: UrlBuilder) => builder.protocol("https"),
+      (builder: UrlBuilder) => builder.domain("example.com"),
+      (builder: UrlBuilder) => builder.username("user"),
+      (builder: UrlBuilder) => builder.password("pass"),
+      (builder: UrlBuilder) => builder.port(8080),
+    ];
+    const expected = "https://user:pass@example.com:8080/";
+
+    for (const order of permutations(setters)) {
+      const builder = new UrlBuilder();
+      for (const set of order) set(builder);
+      expect(builder.build()).toBe(expected);
+      expect(builder.href).toBe(expected);
+      expect(builder.toURL().href).toBe(expected);
+    }
   });
 
-  it("builds a password set after the port", () => {
-    const url = new UrlBuilder()
-      .protocol("https")
-      .domain("example.com")
-      .port(8080)
-      .password("pass")
-      .username("user")
-      .build();
-    expect(url).toBe("https://user:pass@example.com:8080/");
-  });
+  it.each(["a/b", "a:b", "a@b", "a?b", "a#b", "a%b", "a\\b", "a b", "café"])(
+    "round-trips credentials containing %s without changing the host",
+    (value) => {
+      const url = new UrlBuilder()
+        .username(value)
+        .password(value)
+        .domain("example.com")
+        .port(8080)
+        .toURL();
 
-  it("keeps credentials when the domain is set later", () => {
-    const url = new UrlBuilder()
-      .username("user")
-      .password("pass")
-      .port(8080)
-      .protocol("https")
-      .domain("example.com")
-      .build();
-    expect(url).toBe("https://user:pass@example.com:8080/");
-  });
+      expect(url.host).toBe("example.com:8080");
+      expect(decodeURIComponent(url.username)).toBe(value);
+      expect(decodeURIComponent(url.password)).toBe(value);
+    },
+  );
 
   it("builds a password without a username", () => {
     const url = new UrlBuilder()
@@ -101,8 +104,10 @@ describe("UrlBuilder", () => {
     expect(url).toBe("https://:pass@example.com/");
   });
 
-  it("does not expose removeLeadingTrailingSlashes", () => {
-    expect("removeLeadingTrailingSlashes" in new UrlBuilder()).toBe(false);
+  it("keeps the deprecated slash helper callable", () => {
+    expect(new UrlBuilder().removeLeadingTrailingSlashes("//a/b//")).toBe(
+      "a/b",
+    );
   });
 
   it("should build a URL with port", () => {
@@ -207,3 +212,11 @@ describe("UrlBuilder", () => {
     expect(url).toBe(expected);
   });
 });
+
+function* permutations<T>(items: T[]): Generator<T[]> {
+  if (items.length === 0) yield [];
+  for (const [index, item] of items.entries()) {
+    const rest = items.filter((_, i) => i !== index);
+    for (const order of permutations(rest)) yield [item, ...order];
+  }
+}

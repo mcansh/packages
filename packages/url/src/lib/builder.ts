@@ -29,6 +29,11 @@ export class UrlBuilder {
   private queryParams: QueryParams = {};
   private hashValue: string = "";
 
+  /** @deprecated Normalize slashes with domain() or path() instead. */
+  removeLeadingTrailingSlashes(input: string): string {
+    return removeLeadingTrailingSlashes(input);
+  }
+
   protocol(protocol: string): Omit<this, "protocol"> {
     this.protocolValue = protocol.replace(/:$/, "");
     return this;
@@ -102,20 +107,19 @@ export class UrlBuilder {
       )
       .join("&");
     const queryString = query ? `?${query}` : "";
-    const hashString = this.hashValue ? this.hashValue : "";
     let authority = this.domainValue;
 
     if (this.portValue != null) {
       authority = `${authority}:${this.portValue}`;
     }
     if (this.usernameValue != null || this.passwordValue != null) {
-      let userinfo = this.usernameValue ?? "";
+      let userinfo = encodeURIComponent(this.usernameValue ?? "");
       if (this.passwordValue != null) {
-        userinfo = `${userinfo}:${this.passwordValue}`;
+        userinfo = `${userinfo}:${encodeURIComponent(this.passwordValue)}`;
       }
       authority = `${userinfo}@${authority}`;
     }
 
-    return `${this.protocolValue}://${authority}${path}${queryString}${hashString}`;
+    return `${this.protocolValue}://${authority}${path}${queryString}${this.hashValue}`;
   }
 }
