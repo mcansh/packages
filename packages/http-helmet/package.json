@@ -56,7 +56,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "type-fest": "^5.10.0"
+    "type-fest": "^6.0.3"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "catalog:",
@@ -91,7 +91,7 @@
     }
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "inlinedDependencies": {
     "change-case": "5.4.4"
