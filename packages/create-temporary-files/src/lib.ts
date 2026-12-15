@@ -13,10 +13,21 @@ export async function createTemporaryFiles(
     throw new TypeError("Expected at least one file");
   }
 
-  const inputs = files.map((file) => ({
-    filePath: file.filePath,
-    contents: file.contents,
-  }));
+  const inputs = files.map(({ filePath, contents }) => {
+    const relative = Path.normalize(filePath);
+    if (
+      Path.parse(relative).root ||
+      relative === "." ||
+      relative === ".." ||
+      relative.startsWith(`..${Path.sep}`) ||
+      relative.endsWith(Path.sep) ||
+      relative.includes("\0")
+    ) {
+      throw new TypeError(`Invalid temporary file path: ${filePath}`);
+    }
+    return { filePath: relative, contents };
+  });
+
   const directory = await Fsp.mkdtemp(Path.resolve("tmp-"));
   let cleanup: Promise<void> | undefined;
 

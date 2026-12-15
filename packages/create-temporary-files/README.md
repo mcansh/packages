@@ -26,3 +26,5 @@ await using tmp = await createTemporaryFiles(
 If creation fails, `createTemporaryFiles` waits for the remaining operations and removes the temporary directory before rejecting.
 
 Pass at least one file. The helper reads each path and its contents when called. `files` follows the input order.
+
+Use relative file paths such as `nested/file.txt`. Absolute paths, directory names ending in a separator, and paths that resolve outside the temporary directory reject the entire batch before creation.
