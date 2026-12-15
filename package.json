@@ -38,7 +38,7 @@
     "semver": "^7.7.2",
     "typedoc": "^0.28.7",
     "vitest": "catalog:",
-    "wrangler": "^4.45.0"
+    "wrangler": "^4.173.1"
   },
   "devDependencies": {
     "glob": "^14.0.6"
