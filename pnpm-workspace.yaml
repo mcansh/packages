@@ -61,3 +61,4 @@ shellEmulator: true
 
 minimumReleaseAgeExclude:
   - vite@8.4.4
+  - miniflare@5.20261210.0

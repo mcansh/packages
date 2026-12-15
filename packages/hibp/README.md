@@ -45,14 +45,14 @@ HIBP still receives a hash prefix and connection metadata. This is privacy prese
 
 | Runtime            | Supported baseline                       | Verification                                                               |
 | ------------------ | ---------------------------------------- | -------------------------------------------------------------------------- |
-| Node.js            | 22+                                      | CI runs Node 22 and 24                                                     |
+| Node.js            | 22.19+                                   | CI runs Node 22.19 and 24                                                  |
 | Deno               | Current Deno 2                           | CI runs the latest Deno 2                                                  |
 | Bun                | Current stable Bun                       | CI runs the latest stable Bun                                              |
 | Cloudflare Workers | Compatibility date `2025-10-01` or newer | CI runs the workspace's Wrangler/workerd engine without Node compatibility |
 
 All four execute the **same contract suite against the built JavaScript**, testing known SHA-1 vectors, UTF-8, request privacy, response parsing, padding, errors, cancellation, and timeouts. The package uses only Web APIs: `fetch`, Web Crypto, `TextEncoder`, `AbortSignal.timeout`, and `AbortSignal.any`. New runtime releases are supported once validated; the matrix is the compatibility promise. Availability of HIBP and network access is outside that promise.
 
-The Changesets release workflow requires this runtime matrix to pass before publishing. Workers also tests its native fetch against intercepted success and redirect responses, with all outbound traffic intercepted. Locally verified versions: Node 22.23.3 and 24.15.0, Deno 2.9.7, Bun 1.4.3, and workerd 1.20250927.0.
+The Changesets release workflow requires this runtime matrix to pass before publishing. Workers also tests its native fetch against intercepted success and redirect responses, with all outbound traffic intercepted. Locally verified on Node 22.24.0 with workerd 1.20261210.1. Deno 2.9.7 and Bun 1.4.3 passed the contract suite before this Miniflare 5 update.
 
 ## Development
 
