@@ -68,6 +68,26 @@ server.listen(3000)
 console.log("✅ app ready: http://localhost:3000")
 ```
 
+## Enforce one policy and monitor another
+
+Send both headers to test a stricter policy while keeping the current policy in
+force. Set `Reporting-Endpoints` on the returned `Headers` to tell the browser
+where to send reports for the name in `reportTo`.
+
+```js
+import { createSecureHeaders, NONE, SELF } from "@mcansh/http-helmet"
+
+let headers = createSecureHeaders({
+  "Content-Security-Policy": { defaultSrc: [SELF] },
+  "Content-Security-Policy-Report-Only": {
+    defaultSrc: [SELF],
+    objectSrc: [NONE],
+    reportTo: ["csp"],
+  },
+})
+headers.set("Reporting-Endpoints", 'csp="https://example.com/csp-reports"')
+```
+
 ## CSP keywords
 
 Use the exported constants for quoted source keywords. Reporting endpoints,

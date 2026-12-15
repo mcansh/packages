@@ -1,5 +1,3 @@
-import type { RequireOneOrNone } from "type-fest"
-
 import type { PublicContentSecurityPolicy } from "./rules/content-security-policy.js"
 import { createContentSecurityPolicy } from "./rules/content-security-policy.js"
 import type { PermissionsPolicy } from "./rules/permissions.js"
@@ -91,8 +89,31 @@ export type CrossOriginOpenerPolicy =
  */
 export type XSSProtection = "0" | "1" | "1; mode=block" | `1; report=${string}`
 
-/** @inline */
-type BaseSecureHeaders = {
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type CreateSecureHeaders, SELF } from "@mcansh/http-helmet"
+ *
+ * let options: CreateSecureHeaders = {
+ *   "Content-Security-Policy": { defaultSrc: [SELF] },
+ *   "X-Frame-Options": "DENY",
+ * }
+ * createSecureHeaders(options)
+ * ```
+ */
+export type CreateSecureHeaders = {
+  /**
+   * Policy the browser enforces. Can accompany a separate report-only policy.
+   * @see https://www.w3.org/TR/CSP3/#csp-header
+   */
+  "Content-Security-Policy"?: PublicContentSecurityPolicy
+
+  /**
+   * Policy the browser monitors independently of any enforced policy.
+   * @see https://www.w3.org/TR/CSP3/#cspro-header
+   */
+  "Content-Security-Policy-Report-Only"?: PublicContentSecurityPolicy
+
   /**
    * The X-Frame-Options HTTP response header can be used to indicate whether or not a browser should be allowed to render a page in a `<frame>`, `<iframe>`, `<embed>` or `<object>`. Sites can use this to avoid click-jacking attacks, by ensuring that their content is not embedded into other sites.
    * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options
@@ -160,37 +181,6 @@ type BaseSecureHeaders = {
 /**
  * @example
  * ```ts
- * import { createSecureHeaders, type CreateSecureHeaders, SELF } from "@mcansh/http-helmet"
- *
- * let options: CreateSecureHeaders = {
- *   "Content-Security-Policy": { defaultSrc: [SELF] },
- *   "X-Frame-Options": "DENY",
- * }
- * createSecureHeaders(options)
- * ```
- */
-export type CreateSecureHeaders = RequireOneOrNone<
-  {
-    /**
-     * Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross-Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft, to site defacement, to malware distribution.
-     * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
-     */
-
-    "Content-Security-Policy"?: PublicContentSecurityPolicy
-
-    /**
-     * The HTTP Content-Security-Policy-Report-Only response header allows web developers to experiment with policies by monitoring (but not enforcing) their effects. These violation reports consist of JSON documents sent via an HTTP POST request to the specified URI defined in a Reporting-Endpoints HTTP response header.
-     * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy-Report-Only
-     */
-    "Content-Security-Policy-Report-Only"?: PublicContentSecurityPolicy
-  },
-  "Content-Security-Policy" | "Content-Security-Policy-Report-Only"
-> &
-  BaseSecureHeaders
-
-/**
- * @example
- * ```ts
  * import { createSecureHeaders, NONE, SELF } from "@mcansh/http-helmet"
  *
  * let headers = createSecureHeaders({
@@ -202,15 +192,6 @@ export type CreateSecureHeaders = RequireOneOrNone<
  */
 export function createSecureHeaders(options: CreateSecureHeaders) {
   let headers = new Headers()
-
-  if (
-    options["Content-Security-Policy"] &&
-    options["Content-Security-Policy-Report-Only"]
-  ) {
-    throw new Error(
-      "createSecureHeaders: Content-Security-Policy and Content-Security-Policy-Report-Only cannot be set at the same time",
-    )
-  }
 
   if (options["Content-Security-Policy"]) {
     headers.set(
