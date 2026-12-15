@@ -36,6 +36,8 @@ const sourceDirectives: ReadonlySet<string> = /* @__PURE__ */ new Set(
 type ContentSecurityPolicyCamel = {
   [key in CamelCase<(typeof sourceDirectiveNames)[number]>]?: CspSetting;
 } & {
+  /** Experimental WebRTC connection policy. */
+  webrtc?: CspSetting;
   sandbox?: CspSetting;
   reportUri?: CspSetting;
   reportTo?: CspSetting;
@@ -91,6 +93,11 @@ export function createContentSecurityPolicy(
       );
     }
 
+    if (key === "sandbox" && values.length === 0) {
+      policy.push(key);
+      continue;
+    }
+
     const isSourceList = sourceDirectives.has(key);
     const definedValues = new Set<string>();
     for (const allowedValue of values) {
@@ -107,7 +114,7 @@ export function createContentSecurityPolicy(
         );
       }
 
-      if (isSourceList && reservedCSPKeywords.has(allowedValue)) {
+      if (isSourceList && reservedCSPKeywords.has(allowedValue.toLowerCase())) {
         throw new Error(
           `[createContentSecurityPolicy]: reserved keyword ${allowedValue} must be quoted.`,
         );
@@ -122,8 +129,52 @@ export function createContentSecurityPolicy(
       );
     }
 
-    policy.push(`${key} ${[...definedValues].join(" ")}`);
+    const tokens = [...definedValues];
+    if (
+      (isSourceList || key === "trusted-types") &&
+      tokens.length > 1 &&
+      tokens.some((token) => token.toLowerCase() === "'none'")
+    ) {
+      throw new Error(
+        `[createContentSecurityPolicy]: 'none' must appear alone in "${key}".`,
+      );
+    }
+    validateDirective(key, tokens);
+    policy.push(`${key} ${tokens.join(" ")}`);
   }
 
   return policy.join("; ");
+}
+
+function validateDirective(key: string, tokens: string[]) {
+  const [value] = tokens;
+  switch (key) {
+    case "report-to":
+      if (
+        tokens.length !== 1 ||
+        !value ||
+        !/^[!#$%&'*+.^_`|~A-Za-z0-9-]+$/.test(value)
+      ) {
+        throw new Error("report-to requires one reporting endpoint token.");
+      }
+      break;
+    case "require-trusted-types-for":
+      if (tokens.length !== 1 || value !== "'script'") {
+        throw new Error("require-trusted-types-for requires 'script'.");
+      }
+      break;
+    case "trusted-types":
+      for (const token of tokens) {
+        if (
+          !/^(?:[a-zA-Z0-9#=_/@.%-]+|\*|'allow-duplicates'|'none')$/.test(token)
+        ) {
+          throw new Error(`Invalid trusted-types policy name: ${token}`);
+        }
+      }
+      break;
+    case "webrtc":
+      if (tokens.length !== 1 || (value !== "'allow'" && value !== "'block'")) {
+        throw new Error("webrtc requires 'allow' or 'block'.");
+      }
+  }
 }

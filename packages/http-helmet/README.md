@@ -70,13 +70,15 @@ console.log("✅ app ready: http://localhost:3000");
 ## Enforce one policy and monitor another
 
 Send both headers to test a stricter policy while keeping the current policy in
-force. Set `Reporting-Endpoints` on the returned `Headers` to tell the browser
-where to send reports for the name in `reportTo`.
+force. Map each `reportTo` name to a URL in `Reporting-Endpoints`. Use HTTPS
+or a relative URL on a secure page. Local development can use HTTP on localhost
+or a loopback address.
 
 ```js
 import { createSecureHeaders, NONE, SELF } from "@mcansh/http-helmet";
 
 const headers = createSecureHeaders({
+  "Reporting-Endpoints": { csp: "/csp-reports" },
   "Content-Security-Policy": { defaultSrc: [SELF] },
   "Content-Security-Policy-Report-Only": {
     defaultSrc: [SELF],
@@ -84,8 +86,35 @@ const headers = createSecureHeaders({
     reportTo: ["csp"],
   },
 });
-headers.set("Reporting-Endpoints", 'csp="https://example.com/csp-reports"');
 ```
+
+Opener, embedder, and permissions policies also support separate report-only
+headers. Use `value` for a cross-origin policy and `allowlist` for a permission.
+Plain strings and permission arrays still work without reporting parameters.
+
+```js
+import { createSecureHeaders } from "@mcansh/http-helmet";
+
+const headers = createSecureHeaders({
+  "Reporting-Endpoints": { isolation: "/reports" },
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Opener-Policy-Report-Only": {
+    value: "noopener-allow-popups",
+    reportTo: "isolation",
+  },
+  "Cross-Origin-Embedder-Policy-Report-Only": {
+    value: "require-corp",
+    reportTo: "isolation",
+  },
+  "Permissions-Policy-Report-Only": {
+    camera: { allowlist: [], reportTo: "isolation" },
+  },
+  "Referrer-Policy": ["no-referrer", "strict-origin-when-cross-origin"],
+});
+```
+
+List referrer policies in fallback order, with the preferred policy last.
+Browser support for individual policies and reporting varies.
 
 ## CSP keywords
 
@@ -105,6 +134,48 @@ createContentSecurityPolicy({
 
 You can mix camelCase and kebab-case across directives. Specify each directive
 only once, even when `upgradeInsecureRequests` is `false`.
+
+Use `NONE` alone in a source list. Set `sandbox: []` for a bare sandbox directive.
+Use one endpoint name in `reportTo` and the quoted keyword in
+`requireTrustedTypesFor: ["'script'"]`. The `trustedTypes` array accepts policy
+names, `*`, `"'allow-duplicates'"`, or `NONE` alone.
+
+The package can serialize experimental CSP features from the
+[CSP Level 3 draft](https://www.w3.org/TR/CSP3/). Check browser support before
+relying on `webrtc: ["'block'"]` or `webrtc: ["'allow'"]`. Additional keyword
+exports include `TRUSTED_TYPES_EVAL`, `UNSAFE_ALLOW_REDIRECTS`, `REPORT_SHA256`,
+`REPORT_SHA384`, `REPORT_SHA512`, and `UNSAFE_WEBTRANSPORT_HASHES`.
+
+## Merge policies
+
+By default `mergeHeaders` keeps the last value for each header except
+`Set-Cookie`. To keep all enforced and report-only policies, pass
+`appendCsp: true`. The browser applies each enforced policy independently.
+
+```js
+import { mergeHeaders } from "@mcansh/http-helmet";
+
+const headers = mergeHeaders.withOptions(
+  { appendCsp: true },
+  { "Content-Security-Policy": "default-src 'self'" },
+  { "Content-Security-Policy": "object-src 'none'" },
+);
+```
+
+## Upgrading from 0.13
+
+- `"Strict-Transport-Security": true` sets a 180-day lifetime and includes
+  subdomains. It no longer requests preload. For explicit preload, use
+  `{ maxAge: 31536000, includeSubDomains: true, preload: true }` after reviewing
+  the [preload requirements](https://hstspreload.org/). Use a nonnegative safe
+  integer for `maxAge` in seconds.
+- Use one spelling per Permissions-Policy feature. For example, specifying
+  both `displayCapture` and `display-capture` throws.
+- `createNonce()` now encodes 16 random bytes as Base64. Treat the result as an
+  opaque string. Generate it once per response and reuse it for that response's
+  CSP and script elements.
+- `X-XSS-Protection` is deprecated and `X-DNS-Prefetch-Control` is nonstandard.
+  Both remain available for compatibility.
 
 ## Remove Insecure Headers
 

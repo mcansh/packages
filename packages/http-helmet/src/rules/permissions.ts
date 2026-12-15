@@ -1,5 +1,6 @@
 import { kebabCase } from "change-case";
 import type { LiteralUnion } from "type-fest";
+import { endpointName } from "./reporting.js";
 
 type KnownPermissions = LiteralUnion<
   | "accelerometer"
@@ -39,14 +40,27 @@ type KnownPermissions = LiteralUnion<
 >;
 
 export type PermissionsPolicy = {
-  [key in KnownPermissions]?: Array<string>;
+  [key in KnownPermissions]?:
+    | string[]
+    | { allowlist: string[]; reportTo: string };
 };
 
 const reservedPermissionKeywords = new Set(["self", "*"]);
 
 export function createPermissionsPolicy(features: PermissionsPolicy): string {
+  const seen = new Set<string>();
   return Object.entries(features)
-    .map(([key, featureValues]) => {
+    .map(([key, feature]) => {
+      const featureKeyDashed = kebabCase(key);
+      if (seen.has(featureKeyDashed)) {
+        throw new Error(
+          `[createPermissionsPolicy]: duplicate feature "${featureKeyDashed}".`,
+        );
+      }
+      seen.add(featureKeyDashed);
+      const featureValues = Array.isArray(feature)
+        ? feature
+        : feature?.allowlist;
       if (!Array.isArray(featureValues)) {
         throw new Error(
           `[createPermissionsPolicy]: The value of the "${key}" feature must be array of strings.`,
@@ -83,22 +97,23 @@ export function createPermissionsPolicy(features: PermissionsPolicy): string {
         );
       }
 
-      const featureKeyDashed = kebabCase(key);
       const featureValuesUnion = featureValues
         .map((value) => {
           if (reservedPermissionKeywords.has(value)) {
             return value;
           }
 
-          return `"${value}"`;
+          return JSON.stringify(value);
         })
         .join(" ");
 
-      if (featureValuesUnion === "*") {
-        return `${featureKeyDashed}=${featureValuesUnion}`;
-      }
-
-      return `${featureKeyDashed}=(${featureValuesUnion})`;
+      const allowlist =
+        featureValuesUnion === "*" ? "*" : `(${featureValuesUnion})`;
+      const parameter =
+        feature && !Array.isArray(feature)
+          ? `;report-to=${endpointName(feature.reportTo)}`
+          : "";
+      return `${featureKeyDashed}=${allowlist}${parameter}`;
     })
     .join(", ");
 }

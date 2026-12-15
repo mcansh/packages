@@ -2,19 +2,18 @@ import { expect, it, vi } from "vitest";
 
 import { createNonce } from "./index.ts";
 
-it("generates distinct base64-encoded UUID nonces", () => {
+it("generates distinct base64-encoded 128-bit nonces", () => {
   let first = createNonce();
   let second = createNonce();
   expect(first).not.toBe(second);
-  expect(atob(first)).toMatch(
-    /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/,
-  );
+  expect(atob(first)).toHaveLength(16);
+  expect(atob(second)).toHaveLength(16);
 });
 
 it.each([true, false])(
   "encodes a nonce with toBase64 available: %s",
   (available) => {
-    let uuid = "00000000-0000-4000-8000-000000000000" as const;
+    const bytes = Uint8Array.from({ length: 16 }, (_, i) => i * 17);
     let original = Object.getOwnPropertyDescriptor(
       Uint8Array.prototype,
       "toBase64",
@@ -26,17 +25,13 @@ it.each([true, false])(
       configurable: true,
       value: available ? toBase64 : undefined,
     });
-    let encode = vi.spyOn(TextEncoder.prototype, "encode");
-    let randomUUID = vi.spyOn(crypto, "randomUUID").mockReturnValue(uuid);
+    const random = vi.spyOn(crypto, "getRandomValues").mockReturnValue(bytes);
 
     try {
-      expect(createNonce()).toBe(btoa(uuid));
-      expect(encode).toHaveBeenCalledTimes(available ? 1 : 0);
-      if (available) expect(encode).toHaveBeenCalledWith(uuid);
+      expect(createNonce()).toBe("ABEiM0RVZneImaq7zN3u/w==");
       expect(toBase64).toHaveBeenCalledTimes(available ? 1 : 0);
     } finally {
-      encode.mockRestore();
-      randomUUID.mockRestore();
+      random.mockRestore();
       if (original) {
         Object.defineProperty(Uint8Array.prototype, "toBase64", original);
       } else {
