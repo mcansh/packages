@@ -26,8 +26,8 @@
     "validate": "run-p build lint format typecheck"
   },
   "dependencies": {
-    "@changesets/cli": "^3.0.3",
-    "@manypkg/get-packages": "^3.0.0",
+    "@changesets/cli": "^3.2.0",
+    "@manypkg/get-packages": "^3.1.0",
     "@oxlint/plugins": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
@@ -37,19 +37,19 @@
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
-    "pkg-pr-new": "^0.0.90",
+    "pkg-pr-new": "^0.0.95",
     "prompt-confirm": "^2.0.4",
-    "semver": "^7.8.5",
+    "semver": "^7.8.6",
     "typedoc": "^0.28.20",
     "vitest": "catalog:",
-    "wrangler": "^4.147.0"
+    "wrangler": "4.158.0"
   },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "^12.9.1",
+      "version": "^12.29.0",
       "onFail": "warn"
     }
   },
-  "packageManager": "pnpm@12.9.1+sha512.06b055fff5cd20dc12781de173ced3310ce0951bf2ec620211a16045d5444d5c93a663210764ef29a653a610459ba0368f0e74f84d80c54723cf95aae7bc0d6d"
+  "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871"
 }
