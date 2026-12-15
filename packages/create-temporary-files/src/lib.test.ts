@@ -169,3 +169,38 @@ it("requires at least one file at runtime", async () => {
     Reflect.apply(createTemporaryFiles, undefined, []),
   ).rejects.toThrow("Expected at least one file");
 });
+
+it.each([
+  "",
+  ".",
+  "..",
+  "../outside",
+  "a/../../outside",
+  "a/..",
+  "dir/",
+  "bad\0name",
+  Path.resolve("outside"),
+])("rejects %j before creating any fixtures", async (filePath) => {
+  const create = vi
+    .spyOn(Fsp, "mkdtemp")
+    .mockRejectedValue(new Error("unexpected creation"));
+  try {
+    await expect(
+      createTemporaryFiles(
+        { filePath: "valid", contents: "a" },
+        { filePath, contents: "b" },
+      ),
+    ).rejects.toThrow("Invalid temporary file path");
+    expect(create).not.toHaveBeenCalled();
+  } finally {
+    create.mockRestore();
+  }
+});
+
+it("allows harmless dot prefixes and normalized paths inside the root", async () => {
+  await using tmp = await createTemporaryFiles({
+    filePath: "nested/../..ok",
+    contents: "ok",
+  });
+  expect(tmp.files).toEqual([Path.join(tmp.directory, "..ok")]);
+});
