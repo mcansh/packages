@@ -24,3 +24,5 @@ await using tmp = await createTemporaryFiles(
 `directory` and `files` contain absolute paths. Changing the working directory does not redirect cleanup. Repeated disposal shares the same cleanup operation.
 
 If creation fails, `createTemporaryFiles` waits for the remaining operations and removes the temporary directory before rejecting.
+
+Pass at least one file. The helper reads each path and its contents when called. `files` follows the input order.
