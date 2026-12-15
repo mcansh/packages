@@ -143,7 +143,7 @@ describe("createSecureHeaders", () => {
     let headers = createSecureHeaders({ "Strict-Transport-Security": true })
 
     expect(headers.get("Strict-Transport-Security")).toBe(
-      "max-age=15552000; includeSubDomains; preload",
+      "max-age=15552000; includeSubDomains",
     )
   })
 })

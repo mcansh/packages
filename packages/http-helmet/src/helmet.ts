@@ -2,8 +2,15 @@ import type { PublicContentSecurityPolicy } from "./rules/content-security-polic
 import { createContentSecurityPolicy } from "./rules/content-security-policy.js"
 import type { PermissionsPolicy } from "./rules/permissions.js"
 import { createPermissionsPolicy } from "./rules/permissions.js"
+import {
+  type ReportablePolicy,
+  type ReportingEndpoints,
+  serializeCrossOriginPolicy,
+  serializeReportingEndpoints,
+} from "./rules/reporting.js"
 import type { StrictTransportSecurity } from "./rules/strict-transport-security.js"
 import { createStrictTransportSecurity } from "./rules/strict-transport-security.js"
+export type { ReportingEndpoints } from "./rules/reporting.js"
 
 export { createContentSecurityPolicy } from "./rules/content-security-policy.js"
 export { createPermissionsPolicy } from "./rules/permissions.js"
@@ -75,8 +82,23 @@ export type ContentTypeOptions = "nosniff"
  */
 export type CrossOriginOpenerPolicy =
   | "unsafe-none"
+  | "noopener-allow-popups"
   | "same-origin-allow-popups"
   | "same-origin"
+
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type CrossOriginEmbedderPolicy } from "@mcansh/http-helmet"
+ *
+ * let value: CrossOriginEmbedderPolicy = "require-corp"
+ * createSecureHeaders({ "Cross-Origin-Embedder-Policy": value })
+ * ```
+ */
+export type CrossOriginEmbedderPolicy =
+  | "unsafe-none"
+  | "require-corp"
+  | "credentialless"
 
 /**
  * @example
@@ -102,6 +124,9 @@ export type XSSProtection = "0" | "1" | "1; mode=block" | `1; report=${string}`
  * ```
  */
 export type CreateSecureHeaders = {
+  /** Named URLs for browser reports. */
+  "Reporting-Endpoints"?: ReportingEndpoints
+
   /**
    * Policy the browser enforces. Can accompany a separate report-only policy.
    * @see https://www.w3.org/TR/CSP3/#csp-header
@@ -125,12 +150,13 @@ export type CreateSecureHeaders = {
    * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy
    */
   "Permissions-Policy"?: PermissionsPolicy
+  "Permissions-Policy-Report-Only"?: PermissionsPolicy
 
   /**
    * The Referrer-Policy HTTP header controls how much referrer information (sent with the Referer header) should be included with requests. Aside from the HTTP header, you can set this policy in HTML.
    * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy
    */
-  "Referrer-Policy"?: ReferrerPolicy
+  "Referrer-Policy"?: ReferrerPolicy | readonly ReferrerPolicy[]
 
   /**
    * HTTP Strict-Transport-Security response header (often abbreviated as HSTS) informs browsers that the site should only be accessed using HTTPS, and that any future attempts to access it using HTTP should automatically be converted to HTTPS.
@@ -139,7 +165,7 @@ export type CreateSecureHeaders = {
   "Strict-Transport-Security"?: StrictTransportSecurity | true
 
   /**
-   * The X-DNS-Prefetch-Control HTTP response header controls DNS prefetching, a feature by which browsers proactively perform domain name resolution on both links that the user may choose to follow as well as URLs for items referenced by the document, including images, CSS, JavaScript, and so forth.
+   * Nonstandard. The X-DNS-Prefetch-Control HTTP response header controls DNS prefetching, a feature by which browsers proactively perform domain name resolution on both links that the user may choose to follow as well as URLs for items referenced by the document, including images, CSS, JavaScript, and so forth.
    * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-DNS-Prefetch-Control
    */
   "X-DNS-Prefetch-Control"?: DNSPrefetchControl
@@ -154,10 +180,11 @@ export type CreateSecureHeaders = {
    * The HTTP Cross-Origin-Opener-Policy (COOP) response header allows you to ensure a top-level document does not share a browsing context group with cross-origin documents.
    * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy
    */
-  "Cross-Origin-Opener-Policy"?: CrossOriginOpenerPolicy
+  "Cross-Origin-Opener-Policy"?: ReportablePolicy<CrossOriginOpenerPolicy>
+  "Cross-Origin-Opener-Policy-Report-Only"?: ReportablePolicy<CrossOriginOpenerPolicy>
 
   /**
-   * The HTTP X-XSS-Protection response header is a feature of Internet Explorer, Chrome and Safari that stops pages from loading when they detect reflected cross-site scripting (XSS) attacks. These protections are largely unnecessary in modern browsers when sites implement a strong Content-Security-Policy that disables the use of inline JavaScript ('unsafe-inline').
+   * @deprecated Legacy browser filter. Prefer Content-Security-Policy.
    * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-XSS-Protection
    */
   "X-XSS-Protection"?: XSSProtection
@@ -166,10 +193,8 @@ export type CreateSecureHeaders = {
    * The HTTP Cross-Origin-Embedder-Policy (COEP) response header configures embedding cross-origin resources into the document.
    * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Embedder-Policy
    */
-  "Cross-Origin-Embedder-Policy"?:
-    | "unsafe-none"
-    | "require-corp"
-    | "credentialless"
+  "Cross-Origin-Embedder-Policy"?: ReportablePolicy<CrossOriginEmbedderPolicy>
+  "Cross-Origin-Embedder-Policy-Report-Only"?: ReportablePolicy<CrossOriginEmbedderPolicy>
 
   /**
    * Cross-Origin Resource Policy is a policy set by the Cross-Origin-Resource-Policy HTTP header that lets websites and applications opt in to protection against certain requests from other origins (such as those issued with elements like <script> and <img>), to mitigate speculative side-channel attacks, like Spectre, as well as Cross-Site Script Inclusion attacks.
@@ -193,31 +218,37 @@ export type CreateSecureHeaders = {
 export function createSecureHeaders(options: CreateSecureHeaders) {
   let headers = new Headers()
 
-  if (options["Content-Security-Policy"]) {
+  if (options["Reporting-Endpoints"]) {
     headers.set(
-      "Content-Security-Policy",
-      createContentSecurityPolicy(options["Content-Security-Policy"]),
+      "Reporting-Endpoints",
+      serializeReportingEndpoints(options["Reporting-Endpoints"]),
     )
   }
 
-  if (options["Content-Security-Policy-Report-Only"]) {
-    headers.set(
-      "Content-Security-Policy-Report-Only",
-      createContentSecurityPolicy(
-        options["Content-Security-Policy-Report-Only"],
-      ),
-    )
+  for (let key of [
+    "Content-Security-Policy",
+    "Content-Security-Policy-Report-Only",
+  ] as const) {
+    let policy = options[key]
+    if (policy) headers.set(key, createContentSecurityPolicy(policy))
   }
 
-  if (options["X-Frame-Options"]) {
-    headers.set("X-Frame-Options", options["X-Frame-Options"])
+  for (let key of [
+    "Permissions-Policy",
+    "Permissions-Policy-Report-Only",
+  ] as const) {
+    let policy = options[key]
+    if (policy) headers.set(key, createPermissionsPolicy(policy))
   }
 
-  if (options["Permissions-Policy"]) {
-    headers.set(
-      "Permissions-Policy",
-      createPermissionsPolicy(options["Permissions-Policy"]),
-    )
+  for (let key of [
+    "Cross-Origin-Embedder-Policy",
+    "Cross-Origin-Embedder-Policy-Report-Only",
+    "Cross-Origin-Opener-Policy",
+    "Cross-Origin-Opener-Policy-Report-Only",
+  ] as const) {
+    let policy = options[key]
+    if (policy) headers.set(key, serializeCrossOriginPolicy(policy))
   }
 
   if (options["Strict-Transport-Security"]) {
@@ -227,44 +258,27 @@ export function createSecureHeaders(options: CreateSecureHeaders) {
     )
   }
 
-  if (options["Referrer-Policy"]) {
-    headers.set("Referrer-Policy", options["Referrer-Policy"])
-  }
-
-  if (options["X-XSS-Protection"]) {
-    headers.set("X-XSS-Protection", options["X-XSS-Protection"])
-  }
-
-  if (options["Cross-Origin-Embedder-Policy"]) {
+  let referrer = options["Referrer-Policy"]
+  if (referrer) {
+    if (!referrer.length)
+      throw new Error("Referrer-Policy requires at least one policy.")
     headers.set(
-      "Cross-Origin-Embedder-Policy",
-      options["Cross-Origin-Embedder-Policy"],
+      "Referrer-Policy",
+      typeof referrer === "string" ? referrer : referrer.join(", "),
     )
   }
 
-  if (options["Cross-Origin-Opener-Policy"]) {
-    headers.set(
-      "Cross-Origin-Opener-Policy",
-      options["Cross-Origin-Opener-Policy"],
-    )
+  for (let key of [
+    "X-Frame-Options",
+    "X-XSS-Protection",
+    "Cross-Origin-Resource-Policy",
+    "X-Content-Type-Options",
+    "X-DNS-Prefetch-Control",
+  ] as const) {
+    let value = options[key]
+    if (value) headers.set(key, value)
   }
 
-  if (options["Cross-Origin-Resource-Policy"]) {
-    headers.set(
-      "Cross-Origin-Resource-Policy",
-      options["Cross-Origin-Resource-Policy"],
-    )
-  }
-
-  if (options["X-Content-Type-Options"]) {
-    headers.set("X-Content-Type-Options", options["X-Content-Type-Options"])
-  }
-
-  if (options["X-DNS-Prefetch-Control"]) {
-    headers.set("X-Dns-Prefetch-Control", options["X-DNS-Prefetch-Control"])
-  }
-
-  // if we forgot to set a header internally, throw an error
   for (let key of Object.keys(options)) {
     if (!headers.has(key)) {
       throw new Error(`createSecureHeaders: ${key} was not set`)

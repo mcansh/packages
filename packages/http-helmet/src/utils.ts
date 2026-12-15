@@ -99,6 +99,13 @@ export const STRICT_DYNAMIC = "'strict-dynamic'" as const
  */
 export const REPORT_SAMPLE = "'report-sample'" as const
 
+export const TRUSTED_TYPES_EVAL = "'trusted-types-eval'" as const
+export const UNSAFE_ALLOW_REDIRECTS = "'unsafe-allow-redirects'" as const
+export const REPORT_SHA256 = "'report-sha256'" as const
+export const REPORT_SHA384 = "'report-sha384'" as const
+export const REPORT_SHA512 = "'report-sha512'" as const
+export const UNSAFE_WEBTRANSPORT_HASHES = "'unsafe-webtransport-hashes'" as const
+
 const quotedKeywords = [
   SELF,
   NONE,
@@ -108,6 +115,12 @@ const quotedKeywords = [
   UNSAFE_HASHES,
   STRICT_DYNAMIC,
   REPORT_SAMPLE,
+  TRUSTED_TYPES_EVAL,
+  UNSAFE_ALLOW_REDIRECTS,
+  REPORT_SHA256,
+  REPORT_SHA384,
+  REPORT_SHA512,
+  UNSAFE_WEBTRANSPORT_HASHES,
 ] as const
 
 /** @inline */
@@ -156,6 +169,11 @@ function isObject(value: HeadersInit) {
   return value !== null && typeof value === "object"
 }
 
+export type MergeHeadersOptions = {
+  /** Preserve each enforced and report-only CSP instead of replacing earlier policies. */
+  appendCsp?: boolean
+}
+
 /**
  * @example
  * ```ts
@@ -166,7 +184,15 @@ function isObject(value: HeadersInit) {
  * new Response("Private", { headers })
  * ```
  */
-export function mergeHeaders(...sources: HeadersInit[]): Headers {
+export const mergeHeaders = /* @__PURE__ */ Object.assign(
+  (...sources: HeadersInit[]) => mergeHeadersWithOptions({}, ...sources),
+  { withOptions: mergeHeadersWithOptions },
+)
+
+function mergeHeadersWithOptions(
+  { appendCsp }: MergeHeadersOptions,
+  ...sources: HeadersInit[]
+): Headers {
   let result = new Headers()
 
   for (let source of sources) {
@@ -180,7 +206,12 @@ export function mergeHeaders(...sources: HeadersInit[]): Headers {
       let lowerKey = key.toLowerCase()
       if (value === undefined || value === "undefined") {
         result.delete(key)
-      } else if (lowerKey === "set-cookie") {
+      } else if (
+        lowerKey === "set-cookie" ||
+        (appendCsp &&
+          (lowerKey === "content-security-policy" ||
+            lowerKey === "content-security-policy-report-only"))
+      ) {
         result.append(key, value)
       } else {
         result.set(key, value)
@@ -206,13 +237,15 @@ export function mergeHeaders(...sources: HeadersInit[]): Headers {
  * ```
  */
 export function createNonce(): string {
-  let uuid = crypto.randomUUID()
+  let bytes = crypto.getRandomValues(new Uint8Array(16))
   // SAFETY: This standard method is optional on older runtimes and checked before calling.
   let toBase64 = (
     Uint8Array.prototype as Uint8Array & { toBase64?: () => string }
   ).toBase64
 
-  return toBase64 ? toBase64.call(new TextEncoder().encode(uuid)) : btoa(uuid)
+  return toBase64
+    ? toBase64.call(bytes)
+    : btoa(String.fromCharCode(...bytes))
 }
 
 /**
