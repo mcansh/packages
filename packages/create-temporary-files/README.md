@@ -28,3 +28,5 @@ If creation fails, `createTemporaryFiles` waits for the remaining operations and
 Pass at least one file. The helper reads each path and its contents when called. `files` follows the input order.
 
 Use relative file paths such as `nested/file.txt`. Absolute paths, directory names ending in a separator, and paths that resolve outside the temporary directory reject the entire batch before creation.
+
+Each normalized path must be unique. For example, `file.txt` and `dir/../file.txt` conflict. Writes also fail if the filesystem treats two different names as the same file.
