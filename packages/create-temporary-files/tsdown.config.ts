@@ -12,7 +12,4 @@ export default defineConfig({
   attw: { profile: "node16" },
   skipNodeModulesBundle: true,
   platform: "node",
-  define: {
-    "import.meta.vitest": "undefined",
-  },
 });
