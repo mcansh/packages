@@ -92,6 +92,7 @@ it("keeps absolute paths and safely disposes more than once", async () => {
     contents: "ok",
   });
   expect(Path.isAbsolute(tmp.directory)).toBe(true);
+  expect(Path.basename(tmp.directory)).toMatch(/^tmp-.+/);
   expect(tmp.files).toEqual([Path.join(tmp.directory, "example")]);
 
   await Promise.all([tmp[Symbol.asyncDispose](), tmp[Symbol.asyncDispose]()]);
@@ -222,3 +223,95 @@ it.each(["file", "./file", "dir/../file"])(
     }
   },
 );
+
+it.each(["absolute", "relative"])(
+  "creates a child under an existing %s parent and preserves its contents",
+  async (kind) => {
+    await using parent = await createTemporaryFiles({
+      filePath: "keep",
+      contents: "original",
+    });
+    const parentDirectory =
+      kind === "absolute"
+        ? parent.directory
+        : Path.relative(process.cwd(), parent.directory);
+
+    {
+      await using tmp = await createTemporaryFiles(
+        { parentDirectory },
+        { filePath: "keep", contents: "child" },
+        { filePath: "nested/file", contents: "second" },
+      );
+      expect(Path.dirname(tmp.directory)).toBe(parent.directory);
+      expect(tmp.files).toEqual([
+        Path.join(tmp.directory, "keep"),
+        Path.join(tmp.directory, "nested/file"),
+      ]);
+      expect(await Fsp.readFile(tmp.files[0]!, "utf8")).toBe("child");
+    }
+
+    expect(await Fsp.readdir(parent.directory)).toEqual(["keep"]);
+    expect(await Fsp.readFile(parent.files[0]!, "utf8")).toBe("original");
+  },
+);
+
+it("does not create a missing parent", async () => {
+  await using parent = await createTemporaryFiles({
+    filePath: "keep",
+    contents: "",
+  });
+  await expect(
+    createTemporaryFiles(
+      { parentDirectory: Path.join(parent.directory, "missing") },
+      { filePath: "file", contents: "" },
+    ),
+  ).rejects.toMatchObject({ code: "ENOENT" });
+  expect(await Fsp.readdir(parent.directory)).toEqual(["keep"]);
+});
+
+it("requires a file after the parent directory option", async () => {
+  await expect(
+    Reflect.apply(createTemporaryFiles, undefined, [{ parentDirectory: "." }]),
+  ).rejects.toThrow("Expected at least one file");
+});
+
+it("supports a custom prefix with the default parent", async () => {
+  await using tmp = await createTemporaryFiles(
+    { prefix: "case-" },
+    { filePath: "file", contents: "" },
+  );
+  expect(Path.dirname(tmp.directory)).toBe(process.cwd());
+  expect(Path.basename(tmp.directory)).toMatch(/^case-.+/);
+});
+
+it("keeps sibling directories with the same prefix separate", async () => {
+  await using parent = await createTemporaryFiles({
+    filePath: "keep",
+    contents: "",
+  });
+  const options = { parentDirectory: parent.directory, prefix: "test-" };
+  const file = { filePath: "file", contents: "hello" };
+  await using first = await createTemporaryFiles(options, file);
+  {
+    await using second = await createTemporaryFiles(options, file);
+    expect(second.directory).not.toBe(first.directory);
+    expect(Path.dirname(second.directory)).toBe(parent.directory);
+    expect(Path.basename(second.directory)).toMatch(/^test-.+/);
+  }
+  expect(await Fsp.readFile(first.files[0]!, "utf8")).toBe("hello");
+});
+
+it.each([
+  "",
+  ".",
+  "..",
+  "../other",
+  "nested/child",
+  "nested\\child",
+  "C:drive",
+  "bad\0prefix",
+])("rejects invalid prefix %j", async (prefix) => {
+  await expect(
+    createTemporaryFiles({ prefix }, { filePath: "file", contents: "" }),
+  ).rejects.toThrow("Invalid temporary directory prefix");
+});

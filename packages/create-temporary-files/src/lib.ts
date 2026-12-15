@@ -6,11 +6,27 @@ export type TemporaryFile = {
   contents: string;
 };
 
+type Options = {
+  parentDirectory?: string;
+  prefix?: string;
+};
+
+type Files = [TemporaryFile, ...TemporaryFile[]];
+
 export async function createTemporaryFiles(
-  ...files: [TemporaryFile, ...TemporaryFile[]]
+  ...args: Files | [options: Options, ...Files]
 ) {
+  const [first = {}, ...rest] = args;
+  const startsWithFile = "filePath" in first;
+  const options = startsWithFile ? {} : first;
+  const files = startsWithFile ? [first, ...rest] : rest;
   if (files.length === 0) {
     throw new TypeError("Expected at least one file");
+  }
+
+  const { parentDirectory = ".", prefix = "tmp-" } = options;
+  if (!prefix || prefix === "." || prefix === ".." || /[\\/:\0]/.test(prefix)) {
+    throw new TypeError("Invalid temporary directory prefix");
   }
 
   const paths = new Set<string>();
@@ -33,7 +49,7 @@ export async function createTemporaryFiles(
     return { filePath: relative, contents };
   });
 
-  const directory = await Fsp.mkdtemp(Path.resolve("tmp-"));
+  const directory = await Fsp.mkdtemp(Path.resolve(parentDirectory, prefix));
   let cleanup: Promise<void> | undefined;
 
   const writes = inputs.map(async (file) => {
