@@ -27,9 +27,9 @@
     "@types/react-dom": "^19.3.0",
     "oxlint": "^1.98.0",
     "typescript": "^7.0.2",
-    "wrangler": "4.158.0"
+    "wrangler": "4.173.1"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.19"
   }
 }
