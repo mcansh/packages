@@ -237,15 +237,80 @@ it("allows mixing camel and kebab case for CSP keys", () => {
   )
 })
 
-it("throws when strict-dynamic is not quoted", () => {
-  expect(() =>
-    createContentSecurityPolicy({
-      scriptSrc: ["strict-dynamic"],
-    }),
-  ).toThrowErrorMatchingInlineSnapshot(
-    `[Error: [createContentSecurityPolicy]: reserved keyword strict-dynamic must be quoted.]`,
-  );
-});
+describe("CSP keyword validation", () => {
+  it.each([
+    SELF,
+    NONE,
+    UNSAFE_INLINE,
+    UNSAFE_EVAL,
+    WASM_UNSAFE_EVAL,
+    UNSAFE_HASHES,
+    STRICT_DYNAMIC,
+    REPORT_SAMPLE,
+  ])("requires quotes around %s only in source lists", (quoted) => {
+    let name = quoted.slice(1, -1)
+    for (let key of ["scriptSrc", "script-src"] as const) {
+      expect(createContentSecurityPolicy({ [key]: [quoted] })).toBe(
+        `script-src ${quoted}`,
+      )
+      expect(() => createContentSecurityPolicy({ [key]: [name] })).toThrow(
+        `reserved keyword ${name} must be quoted`,
+      )
+    }
+
+    expect(
+      createContentSecurityPolicy({
+        reportTo: [name],
+        "report-uri": [name],
+        trustedTypes: [name],
+      }),
+    ).toBe(`report-to ${name}; report-uri ${name}; trusted-types ${name}`)
+  })
+
+  it.each([
+    "base-uri",
+    "frameAncestors",
+    "form-action",
+    "scriptSrcElem",
+    "style-src-attr",
+  ])("checks source keywords in %s", (key) => {
+    expect(() => createContentSecurityPolicy({ [key]: ["self"] })).toThrow(
+      "reserved keyword self must be quoted",
+    )
+  })
+
+  it("preserves reporting and policy names in report-only headers", () => {
+    let header = "Content-Security-Policy-Report-Only"
+    let headers = createSecureHeaders({
+      [header]: {
+        "report-to": ["report-sample"],
+        reportUri: ["unsafe-hashes"],
+        "trusted-types": ["strict-dynamic"],
+      },
+    })
+    expect(headers.get(header)).toBe(
+      "report-to report-sample; report-uri unsafe-hashes; trusted-types strict-dynamic",
+    )
+  })
+})
+
+it.each([true, false])(
+  "rejects duplicate upgrade directives starting with %s",
+  (first) => {
+    expect(() =>
+      createContentSecurityPolicy({
+        upgradeInsecureRequests: first,
+        "upgrade-insecure-requests": !first,
+      }),
+    ).toThrow('The key "upgrade-insecure-requests" was specified')
+    expect(() =>
+      createContentSecurityPolicy({
+        "upgrade-insecure-requests": first,
+        upgradeInsecureRequests: !first,
+      }),
+    ).toThrow('The key "upgradeInsecureRequests" was specified')
+  },
+)
 
 it("throws an error on duplicate CSP keys", () => {
   expect(() =>
@@ -274,6 +339,27 @@ it('throws an error when "Content-Security-Policy" and "Content-Security-Policy-
   ).toThrowErrorMatchingInlineSnapshot(
     `[Error: createSecureHeaders: Content-Security-Policy and Content-Security-Policy-Report-Only cannot be set at the same time]`,
   )
+})
+
+it("preserves source order and emits the upgrade directive first", () => {
+  expect(
+    createContentSecurityPolicy({
+      defaultSrc: [SELF, undefined, "https://example.com"],
+      upgradeInsecureRequests: true,
+      reportTo: ["report-sample"],
+    }),
+  ).toBe(
+    "upgrade-insecure-requests; default-src 'self' https://example.com; report-to report-sample",
+  )
+  expect(createContentSecurityPolicy({ upgradeInsecureRequests: false })).toBe(
+    "",
+  )
+})
+
+it("rejects duplicate sources across undefined entries", () => {
+  expect(() =>
+    createContentSecurityPolicy({ defaultSrc: [SELF, undefined, SELF] }),
+  ).toThrow("contains duplicates")
 })
 
 it("allows and filters out `undefined` values", () => {

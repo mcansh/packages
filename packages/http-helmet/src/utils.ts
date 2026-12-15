@@ -1,27 +1,10 @@
 import { removalHeaders } from "./removal-headers.js"
 
-export function isQuoted(value: string): boolean {
-  return /^".*"$/.test(value)
-}
-
 /** @inline */
 type Algorithm = "sha256" | "sha384" | "sha512"
 
 /** @inline */
 type HashSource = `'${Algorithm}-${string}'`
-
-/** @inline */
-export type QuotedSource =
-  | "'self'"
-  | "'none'"
-  | "'unsafe-inline'"
-  | "'unsafe-eval'"
-  | "'wasm-unsafe-eval'"
-  | "'unsafe-hashes'"
-  | `'nonce-${string}'`
-  | "'strict-dynamic'"
-  | "'report-sample'"
-  | HashSource
 
 /**
  * @example
@@ -116,17 +99,25 @@ export const STRICT_DYNAMIC = "'strict-dynamic'" as const
  */
 export const REPORT_SAMPLE = "'report-sample'" as const
 
-export const reservedCSPKeywords = new Set(
-  [
-    SELF,
-    NONE,
-    UNSAFE_INLINE,
-    UNSAFE_EVAL,
-    WASM_UNSAFE_EVAL,
-    UNSAFE_HASHES,
-    STRICT_DYNAMIC,
-    REPORT_SAMPLE,
-  ].map((keyword) => keyword.slice(1, -1)),
+const quotedKeywords = [
+  SELF,
+  NONE,
+  UNSAFE_INLINE,
+  UNSAFE_EVAL,
+  WASM_UNSAFE_EVAL,
+  UNSAFE_HASHES,
+  STRICT_DYNAMIC,
+  REPORT_SAMPLE,
+] as const
+
+/** @inline */
+export type QuotedSource =
+  | (typeof quotedKeywords)[number]
+  | ReturnType<typeof NONCE>
+  | HashSource
+
+export const reservedCSPKeywords: ReadonlySet<string> = /* @__PURE__ */ new Set(
+  /* @__PURE__ */ quotedKeywords.map((keyword) => keyword.slice(1, -1)),
 )
 
 /**
