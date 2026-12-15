@@ -9,7 +9,8 @@ export type TemporaryFile = {
 export async function createTemporaryFiles(
   ...files: [TemporaryFile, ...TemporaryFile[]]
 ) {
-  let directory = await Fsp.mkdtemp("tmp-");
+  let directory = await Fsp.mkdtemp(Path.resolve("tmp-"));
+  let cleanup: Promise<void> | undefined;
 
   try {
     await Promise.all(
@@ -27,8 +28,17 @@ export async function createTemporaryFiles(
   return {
     directory,
     files: files.map((file) => Path.join(directory, file.filePath)),
-    [Symbol.asyncDispose]: async () => {
-      await Fsp.rm(directory, { recursive: true });
+    [Symbol.asyncDispose]() {
+      cleanup ??= Fsp.rm(directory, {
+        recursive: true,
+        force: true,
+        maxRetries: 3,
+        retryDelay: 100,
+      }).catch((error) => {
+        cleanup = undefined;
+        throw error;
+      });
+      return cleanup;
     },
   };
 }
