@@ -51,3 +51,18 @@ it("automatically cleans up in the event of a file write error", async () => {
     });
   }).rejects.toThrow();
 });
+
+it("keeps absolute paths and safely disposes more than once", async () => {
+  const tmp = await createTemporaryFiles({
+    filePath: "example",
+    contents: "ok",
+  });
+  expect(Path.isAbsolute(tmp.directory)).toBe(true);
+  expect(tmp.files).toEqual([Path.join(tmp.directory, "example")]);
+
+  await Promise.all([tmp[Symbol.asyncDispose](), tmp[Symbol.asyncDispose]()]);
+  await expect(Fsp.stat(tmp.directory)).rejects.toMatchObject({
+    code: "ENOENT",
+  });
+  await tmp[Symbol.asyncDispose]();
+});
