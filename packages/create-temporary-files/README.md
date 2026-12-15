@@ -1,8 +1,10 @@
 # @mcansh/create-temporary-files
 
-easily create temporary files and directories for testing purposes, which are automatically cleaned up after the test is complete.
+Create temporary files and directories for tests. `await using` calls the disposer once when the enclosing scope ends.
 
-If cleanup fails, the disposal promise rejects. Call `tmp[Symbol.asyncDispose]()` again to retry removal.
+During disposal, Node automatically retries removal up to three times for `EBUSY`, `EMFILE`, `ENFILE`, `ENOTEMPTY`, and `EPERM`. It waits 100 ms, 200 ms, then 300 ms between attempts.
+
+If removal still fails or another error occurs, disposal rejects and the error propagates out of the scope. If you keep a reference to the fixture, you can call `await tmp[Symbol.asyncDispose]()` again to start a new attempt.
 
 ```ts
 import { createTemporaryFiles } from "@mcansh/create-temporary-files";
