@@ -1,45 +1,36 @@
 import { removalHeaders } from "./removal-headers.js";
 
-export function isQuoted(value: string): boolean {
-  return /^".*"$/.test(value);
-}
-
 type Algorithm = "sha256" | "sha384" | "sha512";
 
 type HashSource = `'${Algorithm}-${string}'`;
 
+export const SELF = "'self'";
+export const NONE = "'none'";
+export const UNSAFE_INLINE = "'unsafe-inline'";
+export const UNSAFE_EVAL = "'unsafe-eval'";
+export const WASM_UNSAFE_EVAL = "'wasm-unsafe-eval'";
+export const UNSAFE_HASHES = "'unsafe-hashes'";
+export const STRICT_DYNAMIC = "'strict-dynamic'";
+export const REPORT_SAMPLE = "'report-sample'";
+
+const quotedKeywords = [
+  SELF,
+  NONE,
+  UNSAFE_INLINE,
+  UNSAFE_EVAL,
+  WASM_UNSAFE_EVAL,
+  UNSAFE_HASHES,
+  STRICT_DYNAMIC,
+  REPORT_SAMPLE,
+] as const;
+
 export type QuotedSource =
-  | "'self'"
-  | "'none'"
-  | "'unsafe-inline'"
-  | "'unsafe-eval'"
-  | "'wasm-unsafe-eval'"
-  | "'unsafe-hashes'"
-  | `'nonce-${string}'`
-  | "'strict-dynamic'"
-  | "'report-sample'"
+  | (typeof quotedKeywords)[number]
+  | ReturnType<typeof NONCE>
   | HashSource;
 
-export let SELF = "'self'" as const;
-export let NONE = "'none'" as const;
-export let UNSAFE_INLINE = "'unsafe-inline'" as const;
-export let UNSAFE_EVAL = "'unsafe-eval'" as const;
-export let WASM_UNSAFE_EVAL = "'wasm-unsafe-eval'" as const;
-export let UNSAFE_HASHES = "'unsafe-hashes'" as const;
-export let STRICT_DYNAMIC = "'strict-dynamic'" as const;
-export let REPORT_SAMPLE = "'report-sample'" as const;
-
-export let reservedCSPKeywords = new Set(
-  [
-    SELF,
-    NONE,
-    UNSAFE_INLINE,
-    UNSAFE_EVAL,
-    WASM_UNSAFE_EVAL,
-    UNSAFE_HASHES,
-    STRICT_DYNAMIC,
-    REPORT_SAMPLE,
-  ].map((keyword) => keyword.slice(1, -1)),
+export const reservedCSPKeywords: ReadonlySet<string> = /* @__PURE__ */ new Set(
+  /* @__PURE__ */ quotedKeywords.map((keyword) => keyword.slice(1, -1)),
 );
 
 export function NONCE(nonce: string): `'nonce-${string}'` {

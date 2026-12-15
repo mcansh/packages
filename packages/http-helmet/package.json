@@ -81,6 +81,7 @@
     "access": "public",
     "provenance": true
   },
+  "sideEffects": false,
   "imports": {
     "#*": "./*"
   }

@@ -67,6 +67,25 @@ server.listen(3000);
 console.log("✅ app ready: http://localhost:3000");
 ```
 
+## CSP keywords
+
+Use the exported constants for quoted source keywords. Reporting endpoints,
+report URIs, and Trusted Types policy names can use the same words without quotes.
+
+```js
+import { createContentSecurityPolicy, SELF } from "@mcansh/http-helmet";
+
+createContentSecurityPolicy({
+  defaultSrc: [SELF],
+  reportTo: ["report-sample"],
+  trustedTypes: ["strict-dynamic"],
+});
+// default-src 'self'; report-to report-sample; trusted-types strict-dynamic
+```
+
+You can mix camelCase and kebab-case across directives. Specify each directive
+only once, even when `upgradeInsecureRequests` is `false`.
+
 ## Remove Insecure Headers
 
 `removeInsecureHeaders` returns a copy of a `Headers` object with every
