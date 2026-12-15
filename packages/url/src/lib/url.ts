@@ -20,7 +20,8 @@ export function url(
   }
 
   let result = "";
-  // Null and undefined leave an empty `?key=`, which is also how an intentional "" looks.
+  // Null and undefined leave an empty query slot, including when the key was
+  // interpolated earlier or the template has no `=`. An intentional "" looks the same.
   let nullishQueryKeys = new Map<string, number>();
 
   for (let [index, literal] of strings.raw.entries()) {
@@ -28,7 +29,7 @@ export function url(
     let value = values[index];
 
     if (hasHole && value == null) {
-      let key = queryKeyBeforeHole(literal);
+      let key = queryKeyBeforeHole(result + literal);
       if (key !== undefined) {
         nullishQueryKeys.set(key, (nullishQueryKeys.get(key) ?? 0) + 1);
       }
@@ -65,8 +66,8 @@ export function url(
   return url;
 }
 
-function queryKeyBeforeHole(literal: string): string | undefined {
-  let match = /[?&]([^?&#=]*)=$/.exec(literal);
+function queryKeyBeforeHole(accumulated: string): string | undefined {
+  let match = /[?&]([^?&#=]*)=?$/.exec(accumulated);
   if (!match) return undefined;
   let key = match[1] ?? "";
   try {

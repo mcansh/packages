@@ -87,6 +87,29 @@ it("drops a nullish query key that is not valid percent-encoding", () => {
   expect(urlString`https://site.com/?100%=${null}`).toBe("https://site.com/");
 });
 
+it("drops a nullish value when the query key is interpolated", () => {
+  let key = "foo";
+  expect(urlString`https://site.com/?${key}=${null}`).toBe("https://site.com/");
+  expect(urlString`https://site.com/?${key}=${null}&q=${"x"}`).toBe(
+    "https://site.com/?q=x",
+  );
+  expect(urlString`https://site.com/?${key}=${""}`).toBe(
+    "https://site.com/?foo=",
+  );
+});
+
+it("drops a nullish valueless query flag", () => {
+  expect(urlString`https://site.com/?flag${undefined}`).toBe(
+    "https://site.com/",
+  );
+  expect(urlString`https://site.com/?flag${undefined}&q=${"x"}`).toBe(
+    "https://site.com/?q=x",
+  );
+  expect(urlString`https://site.com/?flag${""}`).toBe(
+    "https://site.com/?flag=",
+  );
+});
+
 it("drops a nullish query param that comes before a kept value", () => {
   let user = null;
   expect(urlString`https://site.com/?n=${0}&user=${user}`).toBe(
