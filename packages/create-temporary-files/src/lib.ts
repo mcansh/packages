@@ -9,10 +9,13 @@ export type TemporaryFile = {
 export async function createTemporaryFiles(
   ...files: [TemporaryFile, ...TemporaryFile[]]
 ) {
-  if (files.length === 0) throw new TypeError("Expected at least one file");
-  const inputs = files.map(({ filePath, contents }) => ({
-    filePath,
-    contents,
+  if (files.length === 0) {
+    throw new TypeError("Expected at least one file");
+  }
+
+  const inputs = files.map((file) => ({
+    filePath: file.filePath,
+    contents: file.contents,
   }));
   const directory = await Fsp.mkdtemp(Path.resolve("tmp-"));
   let cleanup: Promise<void> | undefined;
