@@ -10,6 +10,9 @@ on:
   pull_request:
     branches: [dev]
 
+permissions:
+  contents: read
+
 jobs:
   preview:
     runs-on: ubuntu-latest
@@ -54,4 +57,4 @@ jobs:
         run: pnpm run build
 
       - name: 🚀 Publish PR
-        run: pnpx pkg-pr-new publish --pnpm './packages/*' --template './apps/url/*' --template './apps/http-helmet/*'
+        run: pnpx pkg-pr-new publish --pnpm './packages/*' --template './apps/http-helmet/*'

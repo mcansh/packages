@@ -6,29 +6,82 @@ export type TemporaryFile = {
   contents: string;
 };
 
-export async function createTemporaryFiles(
-  ...files: [TemporaryFile, ...TemporaryFile[]]
-) {
-  let directory = await Fsp.mkdtemp("tmp-");
+type Options = {
+  parentDirectory?: string;
+  prefix?: string;
+};
 
+type Files = [TemporaryFile, ...TemporaryFile[]];
+
+export async function createTemporaryFiles(
+  ...args: Files | [options: Options, ...Files]
+) {
+  const [first = {}, ...rest] = args;
+  const startsWithFile = "filePath" in first;
+  const options = startsWithFile ? {} : first;
+  const files = startsWithFile ? [first, ...rest] : rest;
+  if (files.length === 0) {
+    throw new TypeError("Expected at least one file");
+  }
+
+  const { parentDirectory = ".", prefix = "tmp-" } = options;
+  if (!prefix || prefix === "." || prefix === ".." || /[\\/:\0]/.test(prefix)) {
+    throw new TypeError("Invalid temporary directory prefix");
+  }
+
+  const paths = new Set<string>();
+  const inputs = files.map(({ filePath, contents }) => {
+    const relative = Path.normalize(filePath);
+    if (
+      Path.parse(relative).root ||
+      relative === "." ||
+      relative === ".." ||
+      relative.startsWith(`..${Path.sep}`) ||
+      relative.endsWith(Path.sep) ||
+      relative.includes("\0")
+    ) {
+      throw new TypeError(`Invalid temporary file path: ${filePath}`);
+    }
+    if (paths.has(relative)) {
+      throw new TypeError(`Duplicate temporary file path: ${filePath}`);
+    }
+    paths.add(relative);
+    return { filePath: relative, contents };
+  });
+
+  const directory = await Fsp.mkdtemp(Path.resolve(parentDirectory, prefix));
+  let cleanup: Promise<void> | undefined;
+
+  const writes = inputs.map(async (file) => {
+    const destination = Path.join(directory, file.filePath);
+    await Fsp.mkdir(Path.dirname(destination), { recursive: true });
+    await Fsp.writeFile(destination, file.contents, { flag: "wx" });
+    return destination;
+  });
+
+  let destinations: string[];
   try {
-    await Promise.all(
-      files.map(async (file) => {
-        let destination = Path.join(directory, file.filePath);
-        await Fsp.mkdir(Path.dirname(destination), { recursive: true });
-        await Fsp.writeFile(destination, file.contents);
-      }),
-    );
+    destinations = await Promise.all(writes);
   } catch (error) {
-    await Fsp.rm(directory, { recursive: true });
+    await Promise.allSettled(writes);
+    await Fsp.rm(directory, { recursive: true, force: true });
     throw error;
   }
 
   return {
     directory,
-    files: files.map((file) => Path.join(directory, file.filePath)),
-    [Symbol.asyncDispose]: async () => {
-      await Fsp.rm(directory, { recursive: true });
+    files: destinations,
+    [Symbol.asyncDispose]() {
+      cleanup ??= Fsp.rm(directory, {
+        recursive: true,
+        force: true,
+        maxRetries: 3,
+        retryDelay: 100,
+      }).catch((error) => {
+        cleanup = undefined;
+        throw error;
+      });
+      return cleanup;
     },
   };
 }
