@@ -1,5 +1,16 @@
 # @mcansh/http-helmet
 
+## 0.14.0
+
+### Minor Changes
+
+- bd64fa1: Add `removeInsecureHeaders` to remove server-identifying response headers maintained by the OWASP Secure Headers Project.
+
+### Patch Changes
+
+- 3d177ab: Remove the Node.js Buffer dependency from createNonce by using native Uint8Array Base64 encoding when available, with a btoa fallback for older runtimes.
+- a713b08: Update the insecure response headers list from the OWASP Secure Headers Project.
+
 ## 0.13.2
 
 ### Patch Changes

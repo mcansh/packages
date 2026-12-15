@@ -13,7 +13,7 @@
     "node": ">=18.0.0"
   },
   "dependencies": {
-    "@mcansh/http-helmet": "^0.13.0",
+    "@mcansh/http-helmet": "^0.14.0",
     "@remix-run/node": "2.17.2",
     "@remix-run/react": "2.17.2",
     "@remix-run/serve": "2.17.2",
