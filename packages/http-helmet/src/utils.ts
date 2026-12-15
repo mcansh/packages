@@ -28,6 +28,20 @@ export let WASM_UNSAFE_EVAL = "'wasm-unsafe-eval'" as const;
 export let UNSAFE_HASHES = "'unsafe-hashes'" as const;
 export let STRICT_DYNAMIC = "'strict-dynamic'" as const;
 export let REPORT_SAMPLE = "'report-sample'" as const;
+
+export let reservedCSPKeywords = new Set(
+  [
+    SELF,
+    NONE,
+    UNSAFE_INLINE,
+    UNSAFE_EVAL,
+    WASM_UNSAFE_EVAL,
+    UNSAFE_HASHES,
+    STRICT_DYNAMIC,
+    REPORT_SAMPLE,
+  ].map((keyword) => keyword.slice(1, -1)),
+);
+
 export function NONCE(nonce: string): `'nonce-${string}'` {
   return `'nonce-${nonce}'`;
 }
