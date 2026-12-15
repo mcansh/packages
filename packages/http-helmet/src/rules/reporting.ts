@@ -16,22 +16,15 @@ function isReportingUrl(value: string): boolean {
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Validate reporting URLs at the public input boundary.
   if (typeof value !== "string" || !/^[\x21-\x7e]+$/.test(value)) return false
 
-  // Validate relative references without resolving them against the server's origin.
-  let url: URL
+  if (value.startsWith("/")) {
+    return !value.startsWith("//") && !value.startsWith("/\\")
+  }
+
   try {
-    url = new URL(value, "https://example.org/")
+    return new URL(value).protocol === "https:"
   } catch {
     return false
   }
-  if (url.protocol === "https:") return true
-  if (url.protocol !== "http:") return false
-  let host = url.hostname.replace(/\.$/, "")
-  return (
-    host === "localhost" ||
-    host.endsWith(".localhost") ||
-    host === "[::1]" ||
-    /^127\.\d+\.\d+\.\d+$/.test(host)
-  )
 }
 
 export function serializeReportingEndpoints(

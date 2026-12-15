@@ -71,9 +71,10 @@ console.log("✅ app ready: http://localhost:3000")
 ## Enforce one policy and monitor another
 
 Send both headers to test a stricter policy while keeping the current policy in
-force. Map each `reportTo` name to a URL in `Reporting-Endpoints`. Use HTTPS
-or a relative URL on a secure page. Local development can use HTTP on localhost
-or a loopback address.
+force. Map each `reportTo` name in `Reporting-Endpoints` to an absolute HTTPS
+URL or a same-origin path starting with a single `/`. For local testing, serve
+the page over HTTPS with a certificate your browser trusts and accept POST
+requests at `/csp-reports` on the same origin.
 
 ```js
 import { createSecureHeaders, NONE, SELF } from "@mcansh/http-helmet"
@@ -98,9 +99,9 @@ import { createSecureHeaders } from "@mcansh/http-helmet"
 
 let headers = createSecureHeaders({
   "Reporting-Endpoints": { isolation: "/reports" },
-  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
   "Cross-Origin-Opener-Policy-Report-Only": {
-    value: "noopener-allow-popups",
+    value: "same-origin",
     reportTo: "isolation",
   },
   "Cross-Origin-Embedder-Policy-Report-Only": {

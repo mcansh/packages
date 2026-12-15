@@ -158,6 +158,12 @@ describe("reporting and fallback policies", () => {
   )
   it.each([
     "http://example.com/reports",
+    "http://localhost:8080/test",
+    "http://127.0.0.1/reports",
+    "http://[::1]/reports",
+    "reports",
+    "//example.com/reports",
+    "/\\example.com/reports",
     "data:text/plain,hello",
     "https://",
     "/reports\n",
@@ -166,17 +172,16 @@ describe("reporting and fallback policies", () => {
       createSecureHeaders({ "Reporting-Endpoints": { test: url } }),
     ).toThrow("Invalid URL")
   })
-  it.each([
-    "http://localhost:8080/test",
-    "http://127.0.0.1/reports",
-    "http://[::1]/reports",
-  ])("allows loopback reporting for %s", (url) => {
-    expect(
-      createSecureHeaders({ "Reporting-Endpoints": { test: url } }).get(
-        "Reporting-Endpoints",
-      ),
-    ).toBe(`test="${url}"`)
-  })
+  it.each(["https://localhost:8080/test", "/reports?policy=csp", "/"])(
+    "allows HTTPS or same-origin reporting URL %s",
+    (url) => {
+      expect(
+        createSecureHeaders({ "Reporting-Endpoints": { test: url } }).get(
+          "Reporting-Endpoints",
+        ),
+      ).toBe(`test="${url}"`)
+    },
+  )
   it("rejects an empty fallback list", () => {
     expect(() => createSecureHeaders({ "Referrer-Policy": [] })).toThrow(
       "Referrer-Policy",
