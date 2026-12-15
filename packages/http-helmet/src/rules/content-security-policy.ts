@@ -1,33 +1,44 @@
 import { kebabCase } from "change-case";
-import type { KebabCasedProperties, LiteralUnion } from "type-fest";
+import type { CamelCase, KebabCasedProperties, LiteralUnion } from "type-fest";
 import type { QuotedSource } from "../utils.js";
-import { isQuoted } from "../utils.js";
+import { reservedCSPKeywords } from "../utils.js";
 
 type CspSetting = Array<LiteralUnion<QuotedSource, string> | undefined>;
 
+const sourceDirectiveNames = [
+  "child-src",
+  "connect-src",
+  "default-src",
+  "font-src",
+  "frame-src",
+  "img-src",
+  "manifest-src",
+  "media-src",
+  "object-src",
+  "prefetch-src",
+  "script-src",
+  "script-src-elem",
+  "script-src-attr",
+  "style-src",
+  "style-src-elem",
+  "style-src-attr",
+  "worker-src",
+  "base-uri",
+  "form-action",
+  "frame-ancestors",
+  "navigate-to",
+] as const;
+
+const sourceDirectives: ReadonlySet<string> = /* @__PURE__ */ new Set(
+  sourceDirectiveNames,
+);
+
 type ContentSecurityPolicyCamel = {
-  childSrc?: CspSetting;
-  connectSrc?: CspSetting;
-  defaultSrc?: CspSetting;
-  fontSrc?: CspSetting;
-  frameSrc?: CspSetting;
-  imgSrc?: CspSetting;
-  manifestSrc?: CspSetting;
-  mediaSrc?: CspSetting;
-  objectSrc?: CspSetting;
-  prefetchSrc?: CspSetting;
-  scriptSrc?: CspSetting;
-  scriptSrcElem?: CspSetting;
-  scriptSrcAttr?: CspSetting;
-  styleSrc?: CspSetting;
-  styleSrcElem?: CspSetting;
-  styleSrcAttr?: CspSetting;
-  workerSrc?: CspSetting;
-  baseUri?: CspSetting;
+  [key in CamelCase<(typeof sourceDirectiveNames)[number]>]?: CspSetting;
+} & {
+  /** Experimental WebRTC connection policy. */
+  webrtc?: CspSetting;
   sandbox?: CspSetting;
-  formAction?: CspSetting;
-  frameAncestors?: CspSetting;
-  navigateTo?: CspSetting;
   reportUri?: CspSetting;
   reportTo?: CspSetting;
   requireSriFor?: CspSetting;
@@ -47,13 +58,6 @@ export type PublicContentSecurityPolicy = Parameters<
   typeof createContentSecurityPolicy
 >[0];
 
-let reservedCSPKeywords = new Set([
-  "self",
-  "none",
-  "unsafe-inline",
-  "unsafe-eval",
-]);
-
 export function createContentSecurityPolicy(
   settings: ContentSecurityPolicyCamel,
 ): string;
@@ -66,30 +70,22 @@ export function createContentSecurityPolicy(
 export function createContentSecurityPolicy(
   settings: ContentSecurityPolicy,
 ): string {
-  let { "upgrade-insecure-requests": upgradeInsecureRequests, ...rest } =
-    Object.entries(settings).reduce<ContentSecurityPolicyKebab>(
-      (acc, [key, value]) => {
-        let kebab = kebabCase(key) as keyof ContentSecurityPolicyKebab;
-        if (acc[kebab]) {
-          throw new Error(
-            `[createContentSecurityPolicy]: The key "${key}" was specified in camelCase and kebab-case.`,
-          );
-        }
-        // @ts-expect-error - hush
-        acc[kebab] = value;
-        return acc;
-      },
-      {},
-    );
+  const policy: string[] = [];
+  const seen = new Set<string>();
 
-  let policy: Array<string> = [];
+  for (const [inputKey, values] of Object.entries(settings)) {
+    const key = kebabCase(inputKey);
+    if (seen.has(key)) {
+      throw new Error(
+        `[createContentSecurityPolicy]: The key "${inputKey}" was specified in camelCase and kebab-case.`,
+      );
+    }
+    seen.add(key);
 
-  if (upgradeInsecureRequests) {
-    policy.push("upgrade-insecure-requests");
-  }
-
-  for (let [key, values] of Object.entries(rest)) {
-    let allowedValuesSeen: Set<string> = new Set();
+    if (key === "upgrade-insecure-requests") {
+      if (values) policy.unshift(key);
+      continue;
+    }
 
     if (!Array.isArray(values)) {
       throw new Error(
@@ -97,40 +93,88 @@ export function createContentSecurityPolicy(
       );
     }
 
-    let definedValues = values.filter(
-      (v): v is string => typeof v !== "undefined",
-    );
+    if (key === "sandbox" && values.length === 0) {
+      policy.push(key);
+      continue;
+    }
 
-    definedValues.forEach((allowedValue) => {
+    const isSourceList = sourceDirectives.has(key);
+    const definedValues = new Set<string>();
+    for (const allowedValue of values) {
+      if (allowedValue === undefined) continue;
       if (typeof allowedValue !== "string") {
         throw new Error(
           `[createContentSecurityPolicy]: The value of the "${key}" contains a non-string, which is not supported.`,
         );
       }
 
-      if (allowedValuesSeen.has(allowedValue)) {
+      if (definedValues.has(allowedValue)) {
         throw new Error(
           `[createContentSecurityPolicy]: The value of the "${key}" contains duplicates, which it shouldn't.`,
         );
       }
 
-      if (reservedCSPKeywords.has(allowedValue) && !isQuoted(allowedValue)) {
+      if (isSourceList && reservedCSPKeywords.has(allowedValue.toLowerCase())) {
         throw new Error(
           `[createContentSecurityPolicy]: reserved keyword ${allowedValue} must be quoted.`,
         );
       }
 
-      allowedValuesSeen.add(allowedValue);
-    });
+      definedValues.add(allowedValue);
+    }
 
-    if (definedValues.length === 0) {
+    if (definedValues.size === 0) {
       throw new Error(
         `[createContentSecurityPolicy]: key "${key}" has no defined options`,
       );
     }
 
-    policy.push(`${key} ${definedValues.join(" ")}`);
+    const tokens = [...definedValues];
+    if (
+      (isSourceList || key === "trusted-types") &&
+      tokens.length > 1 &&
+      tokens.some((token) => token.toLowerCase() === "'none'")
+    ) {
+      throw new Error(
+        `[createContentSecurityPolicy]: 'none' must appear alone in "${key}".`,
+      );
+    }
+    validateDirective(key, tokens);
+    policy.push(`${key} ${tokens.join(" ")}`);
   }
 
   return policy.join("; ");
+}
+
+function validateDirective(key: string, tokens: string[]) {
+  const [value] = tokens;
+  switch (key) {
+    case "report-to":
+      if (
+        tokens.length !== 1 ||
+        !value ||
+        !/^[!#$%&'*+.^_`|~A-Za-z0-9-]+$/.test(value)
+      ) {
+        throw new Error("report-to requires one reporting endpoint token.");
+      }
+      break;
+    case "require-trusted-types-for":
+      if (tokens.length !== 1 || value !== "'script'") {
+        throw new Error("require-trusted-types-for requires 'script'.");
+      }
+      break;
+    case "trusted-types":
+      for (const token of tokens) {
+        if (
+          !/^(?:[a-zA-Z0-9#=_/@.%-]+|\*|'allow-duplicates'|'none')$/.test(token)
+        ) {
+          throw new Error(`Invalid trusted-types policy name: ${token}`);
+        }
+      }
+      break;
+    case "webrtc":
+      if (tokens.length !== 1 || (value !== "'allow'" && value !== "'block'")) {
+        throw new Error("webrtc requires 'allow' or 'block'.");
+      }
+  }
 }

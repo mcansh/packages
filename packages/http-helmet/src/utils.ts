@@ -1,33 +1,51 @@
 import { removalHeaders } from "./removal-headers.js";
 
-export function isQuoted(value: string): boolean {
-  return /^".*"$/.test(value);
-}
-
 type Algorithm = "sha256" | "sha384" | "sha512";
 
 type HashSource = `'${Algorithm}-${string}'`;
 
+export const SELF = "'self'";
+export const NONE = "'none'";
+export const UNSAFE_INLINE = "'unsafe-inline'";
+export const UNSAFE_EVAL = "'unsafe-eval'";
+export const WASM_UNSAFE_EVAL = "'wasm-unsafe-eval'";
+export const UNSAFE_HASHES = "'unsafe-hashes'";
+export const STRICT_DYNAMIC = "'strict-dynamic'";
+export const REPORT_SAMPLE = "'report-sample'";
+
+export const TRUSTED_TYPES_EVAL = "'trusted-types-eval'";
+export const UNSAFE_ALLOW_REDIRECTS = "'unsafe-allow-redirects'";
+export const REPORT_SHA256 = "'report-sha256'";
+export const REPORT_SHA384 = "'report-sha384'";
+export const REPORT_SHA512 = "'report-sha512'";
+export const UNSAFE_WEBTRANSPORT_HASHES = "'unsafe-webtransport-hashes'";
+
+const quotedKeywords = [
+  SELF,
+  NONE,
+  UNSAFE_INLINE,
+  UNSAFE_EVAL,
+  WASM_UNSAFE_EVAL,
+  UNSAFE_HASHES,
+  STRICT_DYNAMIC,
+  REPORT_SAMPLE,
+  TRUSTED_TYPES_EVAL,
+  UNSAFE_ALLOW_REDIRECTS,
+  REPORT_SHA256,
+  REPORT_SHA384,
+  REPORT_SHA512,
+  UNSAFE_WEBTRANSPORT_HASHES,
+] as const;
+
 export type QuotedSource =
-  | "'self'"
-  | "'none'"
-  | "'unsafe-inline'"
-  | "'unsafe-eval'"
-  | "'wasm-unsafe-eval'"
-  | "'unsafe-hashes'"
-  | `'nonce-${string}'`
-  | "'strict-dynamic'"
-  | "'report-sample'"
+  | (typeof quotedKeywords)[number]
+  | ReturnType<typeof NONCE>
   | HashSource;
 
-export let SELF = "'self'" as const;
-export let NONE = "'none'" as const;
-export let UNSAFE_INLINE = "'unsafe-inline'" as const;
-export let UNSAFE_EVAL = "'unsafe-eval'" as const;
-export let WASM_UNSAFE_EVAL = "'wasm-unsafe-eval'" as const;
-export let UNSAFE_HASHES = "'unsafe-hashes'" as const;
-export let STRICT_DYNAMIC = "'strict-dynamic'" as const;
-export let REPORT_SAMPLE = "'report-sample'" as const;
+export const reservedCSPKeywords: ReadonlySet<string> = /* @__PURE__ */ new Set(
+  /* @__PURE__ */ quotedKeywords.map((keyword) => keyword.slice(1, -1)),
+);
+
 export function NONCE(nonce: string): `'nonce-${string}'` {
   return `'nonce-${nonce}'`;
 }
@@ -39,7 +57,20 @@ function isObject(value: unknown) {
   return value !== null && typeof value === "object";
 }
 
-export function mergeHeaders(...sources: HeadersInit[]): Headers {
+export type MergeHeadersOptions = {
+  /** Preserve each enforced and report-only CSP instead of replacing earlier policies. */
+  appendCsp?: boolean;
+};
+
+export const mergeHeaders = /* @__PURE__ */ Object.assign(
+  (...sources: HeadersInit[]) => mergeHeadersWithOptions({}, ...sources),
+  { withOptions: mergeHeadersWithOptions },
+);
+
+function mergeHeadersWithOptions(
+  { appendCsp }: MergeHeadersOptions,
+  ...sources: HeadersInit[]
+): Headers {
   let result = new Headers();
 
   for (let source of sources) {
@@ -53,7 +84,12 @@ export function mergeHeaders(...sources: HeadersInit[]): Headers {
       let lowerKey = key.toLowerCase();
       if (value === undefined || value === "undefined") {
         result.delete(key);
-      } else if (lowerKey === "set-cookie") {
+      } else if (
+        lowerKey === "set-cookie" ||
+        (appendCsp &&
+          (lowerKey === "content-security-policy" ||
+            lowerKey === "content-security-policy-report-only"))
+      ) {
         result.append(key, value);
       } else {
         result.set(key, value);
@@ -65,15 +101,11 @@ export function mergeHeaders(...sources: HeadersInit[]): Headers {
 }
 
 export function createNonce(): string {
-  let uuid = crypto.randomUUID();
-  // SAFETY: This standard method is optional on older runtimes and checked before calling.
-  let toBase64 = (
-    Uint8Array.prototype as Uint8Array & { toBase64?: () => string }
-  ).toBase64;
-
-  return typeof toBase64 === "function"
-    ? toBase64.call(new TextEncoder().encode(uuid))
-    : btoa(uuid);
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  if ("toBase64" in bytes && typeof bytes.toBase64 === "function") {
+    return bytes.toBase64();
+  }
+  return btoa(String.fromCharCode(...bytes));
 }
 
 export function removeInsecureHeaders(responseHeaders: HeadersInit): Headers {
