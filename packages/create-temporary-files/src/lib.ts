@@ -13,6 +13,7 @@ export async function createTemporaryFiles(
     throw new TypeError("Expected at least one file");
   }
 
+  const paths = new Set<string>();
   const inputs = files.map(({ filePath, contents }) => {
     const relative = Path.normalize(filePath);
     if (
@@ -25,6 +26,10 @@ export async function createTemporaryFiles(
     ) {
       throw new TypeError(`Invalid temporary file path: ${filePath}`);
     }
+    if (paths.has(relative)) {
+      throw new TypeError(`Duplicate temporary file path: ${filePath}`);
+    }
+    paths.add(relative);
     return { filePath: relative, contents };
   });
 
@@ -34,7 +39,7 @@ export async function createTemporaryFiles(
   const writes = inputs.map(async (file) => {
     const destination = Path.join(directory, file.filePath);
     await Fsp.mkdir(Path.dirname(destination), { recursive: true });
-    await Fsp.writeFile(destination, file.contents);
+    await Fsp.writeFile(destination, file.contents, { flag: "wx" });
     return destination;
   });
 

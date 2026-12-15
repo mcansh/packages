@@ -204,3 +204,21 @@ it("allows harmless dot prefixes and normalized paths inside the root", async ()
   });
   expect(tmp.files).toEqual([Path.join(tmp.directory, "..ok")]);
 });
+
+it.each(["file", "./file", "dir/../file"])(
+  "rejects duplicate destination %j before writing",
+  async (filePath) => {
+    const write = vi.spyOn(Fsp, "writeFile");
+    try {
+      await expect(
+        createTemporaryFiles(
+          { filePath: "file", contents: "first" },
+          { filePath, contents: "second" },
+        ),
+      ).rejects.toThrow("Duplicate temporary file path");
+      expect(write).not.toHaveBeenCalled();
+    } finally {
+      write.mockRestore();
+    }
+  },
+);
