@@ -116,6 +116,19 @@ export const STRICT_DYNAMIC = "'strict-dynamic'" as const
  */
 export const REPORT_SAMPLE = "'report-sample'" as const
 
+export const reservedCSPKeywords = new Set(
+  [
+    SELF,
+    NONE,
+    UNSAFE_INLINE,
+    UNSAFE_EVAL,
+    WASM_UNSAFE_EVAL,
+    UNSAFE_HASHES,
+    STRICT_DYNAMIC,
+    REPORT_SAMPLE,
+  ].map((keyword) => keyword.slice(1, -1)),
+)
+
 /**
  * @example
  * ```ts

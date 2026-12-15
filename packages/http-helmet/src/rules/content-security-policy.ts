@@ -2,7 +2,7 @@ import { kebabCase } from "change-case"
 import type { KebabCasedProperties, LiteralUnion } from "type-fest"
 
 import type { QuotedSource } from "../utils.js"
-import { isQuoted } from "../utils.js"
+import { isQuoted, reservedCSPKeywords } from "../utils.js"
 
 /** @inline */
 type CspSetting = Array<LiteralUnion<QuotedSource, string> | undefined>
@@ -62,13 +62,6 @@ type ContentSecurityPolicy =
 export type PublicContentSecurityPolicy = Parameters<
   typeof createContentSecurityPolicy
 >[0]
-
-const reservedCSPKeywords = new Set([
-  "self",
-  "none",
-  "unsafe-inline",
-  "unsafe-eval",
-])
 
 /**
  * @example

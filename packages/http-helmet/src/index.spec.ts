@@ -237,6 +237,16 @@ it("allows mixing camel and kebab case for CSP keys", () => {
   )
 })
 
+it("throws when strict-dynamic is not quoted", () => {
+  expect(() =>
+    createContentSecurityPolicy({
+      scriptSrc: ["strict-dynamic"],
+    }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: [createContentSecurityPolicy]: reserved keyword strict-dynamic must be quoted.]`,
+  );
+});
+
 it("throws an error on duplicate CSP keys", () => {
   expect(() =>
     createSecureHeaders({

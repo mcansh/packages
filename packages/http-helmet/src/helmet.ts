@@ -100,8 +100,8 @@ type BaseSecureHeaders = {
   "X-Frame-Options"?: FrameOptions
 
   /**
-   * The HTTP Feature-Policy header provides a mechanism to allow and deny the use of browser features in its own frame, and in content within any <iframe> elements in the document.
-   * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Feature-Policy
+   * Permissions-Policy allows or denies browser features in its own frame and in nested iframes.
+   * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy
    */
   "Permissions-Policy"?: PermissionsPolicy
 
