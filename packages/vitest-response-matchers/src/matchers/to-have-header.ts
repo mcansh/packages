@@ -11,10 +11,13 @@ export function toHaveHeader(
       : new Headers(response.headers);
 
   if (expected == undefined) {
+    let pass = headers.has(header);
     return {
-      pass: headers.has(header),
+      pass,
       message: () => {
-        return `Expected response header "${header}" to be absent, but it was found`;
+        return pass
+          ? `Expected response header "${header}" to be absent, but it was found`
+          : `Expected response header "${header}" to be present, but it was not found`;
       },
       actual: headers.get(header),
       expected: undefined,
@@ -68,5 +71,21 @@ if (import.meta.vitest) {
   it.fails("fails when header is not present", () => {
     let response = new Response("Hello, world!");
     expect(response).toHaveHeader("x-cache-hit");
+  });
+
+  it("says a missing header was not found when no value is expected", () => {
+    let response = new Response("Hello, world!");
+    expect(() => expect(response).toHaveHeader("x-cache-hit")).toThrow(
+      'Expected response header "x-cache-hit" to be present, but it was not found',
+    );
+  });
+
+  it("says a present header was found when asserting it is absent", () => {
+    let response = new Response("Hello, world!", {
+      headers: { "x-custom-header": "custom-value" },
+    });
+    expect(() => expect(response).not.toHaveHeader("x-custom-header")).toThrow(
+      'Expected response header "x-custom-header" to be absent, but it was found',
+    );
   });
 }
