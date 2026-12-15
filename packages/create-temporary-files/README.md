@@ -30,3 +30,25 @@ Pass at least one file. The helper reads each path and its contents when called.
 Use relative file paths such as `nested/file.txt`. Absolute paths, directory names ending in a separator, and paths that resolve outside the temporary directory reject the entire batch before creation.
 
 Each normalized path must be unique. For example, `file.txt` and `dir/../file.txt` conflict. Writes also fail if the filesystem treats two different names as the same file.
+
+## Choose a parent directory and prefix
+
+By default, `createTemporaryFiles` creates a unique directory under the current working directory. To choose a different parent, set `parentDirectory` to an existing absolute or relative path.
+
+```ts
+import { tmpdir } from "node:os";
+import {
+  createTemporaryFiles,
+  type TemporaryFile,
+} from "@mcansh/create-temporary-files";
+
+const file: TemporaryFile = { filePath: "example.txt", contents: "Hello" };
+await using tmp = await createTemporaryFiles(
+  { parentDirectory: tmpdir(), prefix: "example-" },
+  file,
+);
+```
+
+Relative parents resolve against the working directory at call time. A missing parent causes the call to reject. Disposal removes only the new directory and leaves the parent and its other contents intact.
+
+You can use either option on its own. Set `prefix` to replace `tmp-` with a name such as `example-`. Node appends a random suffix. Use a nonempty prefix without slashes, backslashes, colons or null bytes. The names `.` and `..` are invalid.

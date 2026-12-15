@@ -1,1 +1,1 @@
-export { createTemporaryFiles } from "./lib";
+export { createTemporaryFiles, type TemporaryFile } from "./lib";
