@@ -6,10 +6,10 @@ export interface UrlOptions {
 type UrlTag<T> = (strings: TemplateStringsArray, ...values: unknown[]) => T;
 
 /** Build a URL string directly or configure a reusable template tag. */
-export const urlString = createTag((parsed) => parsed.href);
+export const urlString = /* @__PURE__ */ createTag((parsed) => parsed.href);
 
 /** Build a URL directly or configure a reusable template tag. */
-export const url = createTag((parsed) => parsed);
+export const url = /* @__PURE__ */ createTag((parsed) => parsed);
 
 function createTag<T>(format: (parsed: URL) => T) {
   function tag(options: UrlOptions): UrlTag<T>;

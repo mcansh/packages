@@ -54,6 +54,7 @@
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
+  "sideEffects": false,
   "imports": {
     "#*": "./*"
   }
