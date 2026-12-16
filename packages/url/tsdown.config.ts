@@ -19,7 +19,4 @@ export default defineConfig({
   attw: { profile: "node16" },
   external,
   platform: "neutral",
-  define: {
-    "import.meta.vitest": "undefined",
-  },
 })

@@ -6,6 +6,6 @@
     "moduleResolution": "Bundler",
     "forceConsistentCasingInFileNames": true,
     "jsx": "react-jsx",
-    "types": ["node", "vitest/globals", "@testing-library/jest-dom/vitest"]
+    "types": ["node", "@testing-library/jest-dom/vitest"]
   }
 }
