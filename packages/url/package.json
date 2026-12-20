@@ -24,7 +24,8 @@
     "dev": "tsdown --watch",
     "format": "prettier --ignore-path .gitignore --ignore-path .prettierignore --ignore-unknown --write .",
     "prepublishOnly": "node --run build",
-    "test": "vitest --project url"
+    "test": "vitest --project url",
+    "typecheck": "tsc --noEmit"
   },
   "main": "./dist/index.js",
   "module": "./dist/index.js",
