@@ -67,7 +67,6 @@
     "@types/node": "catalog:",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitest/coverage-v8": "catalog:",
     "change-case": "^5.4.4",
     "content-security-policy-parser": "^0.6.0",
     "happy-dom": "^21.0.4",
