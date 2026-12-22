@@ -28,11 +28,20 @@ export function url(
   }
 
   let result = "";
+  let explicitEmpty = new Set<string>();
 
   // build url
   strings.raw.forEach((string, index) => {
     let value = values[index];
-    result += value ? string + value : string;
+    if (value == null) {
+      result += string;
+      return;
+    }
+    if (value === "") {
+      let key = queryKeyBefore(string);
+      if (key !== undefined) explicitEmpty.add(key);
+    }
+    result += string + value;
   });
 
   // validate url
@@ -43,14 +52,24 @@ export function url(
   let url = new URL(result);
   let searchParams = new URLSearchParams();
 
-  // loop over search params and add only if there is a value
+  // Drop null and undefined. Keep an empty string when the query wrote `key=`.
   for (let [key, value] of url.searchParams.entries()) {
-    if (value && !["null", "undefined"].includes(value)) {
-      searchParams.set(key, value);
-    }
+    if (value === "null" || value === "undefined") continue;
+    if (value === "" && !explicitEmpty.has(key)) continue;
+    searchParams.set(key, value);
   }
 
   url.search = searchParams.toString();
 
   return url;
+}
+
+function queryKeyBefore(chunk: string): string | undefined {
+  let start = Math.max(chunk.lastIndexOf("?"), chunk.lastIndexOf("&"));
+  if (start === -1) return;
+  let key = chunk.slice(start + 1);
+  if (!key.endsWith("=")) return;
+  key = key.slice(0, -1);
+  if (key === "" || /[/#]/.test(key)) return;
+  return decodeURIComponent(key.replaceAll("+", " "));
 }

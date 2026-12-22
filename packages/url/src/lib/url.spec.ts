@@ -74,6 +74,21 @@ it("static url with valid, and undefined/null values", () => {
   expect(actual).toBe("https://site.com/path?q=my+search");
 });
 
+it("keeps zero, false, and empty string interpolations", () => {
+  let count = 0;
+  let enabled = false;
+  let q = "";
+  expect(urlString`https://site.com/path?count=${count}`).toBe(
+    "https://site.com/path?count=0",
+  );
+  expect(urlString`https://site.com/${enabled}/x`).toBe(
+    "https://site.com/false/x",
+  );
+  expect(urlString`https://site.com/path?q=${q}`).toBe(
+    "https://site.com/path?q=",
+  );
+});
+
 it.each([
   {
     filter: undefined,

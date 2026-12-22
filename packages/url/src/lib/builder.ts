@@ -12,6 +12,9 @@ const protocolsWithTrailingSlash = new Set([
 export class UrlBuilder {
   private protocolValue: string = "http";
   private domainValue: string = "";
+  private usernameValue: string = "";
+  private passwordValue: string = "";
+  private portValue: number | undefined;
   private readonly pathSegments: string[] = [];
   private queryParams: QueryParams = {};
   private hashValue: string = "";
@@ -55,18 +58,17 @@ export class UrlBuilder {
   }
 
   username(username: string): Omit<this, "username"> {
-    this.domainValue = `${username}@${this.domainValue}`;
+    this.usernameValue = username;
     return this;
   }
 
   password(password: string): Omit<this, "password"> {
-    const [username, domain] = this.domainValue.split("@");
-    this.domainValue = `${username}:${password}@${domain}`;
+    this.passwordValue = password;
     return this;
   }
 
   port(port: number): Omit<this, "port"> {
-    this.domainValue = `${this.domainValue}:${port}`;
+    this.portValue = port;
     return this;
   }
 
@@ -103,7 +105,20 @@ export class UrlBuilder {
       .join("&");
     const queryString = query ? `?${query}` : "";
     const hashString = this.hashValue ? this.hashValue : "";
+    let authority = this.domainValue;
+    if (this.portValue !== undefined) {
+      authority = `${authority}:${this.portValue}`;
+    }
+    if (this.usernameValue !== "" || this.passwordValue !== "") {
+      let userinfo = this.usernameValue;
+      if (this.passwordValue !== "") {
+        userinfo = `${userinfo}:${this.passwordValue}`;
+      }
+      authority = `${userinfo}@${authority}`;
+    }
 
-    return `${this.protocolValue}://${this.domainValue}${path}${queryString}${hashString}`;
+    return new URL(
+      `${this.protocolValue}://${authority}${path}${queryString}${hashString}`,
+    ).href;
   }
 }
