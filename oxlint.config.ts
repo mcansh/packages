@@ -79,7 +79,7 @@ export default defineConfig({
   },
   overrides: [
     {
-      files: ["apps/**/*.{ts,tsx,js,jsx}"],
+      files: ["apps/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
       plugins: ["react", "typescript", "import", "unicorn", "oxc"],
       rules: {
         "constructor-super": "error",
