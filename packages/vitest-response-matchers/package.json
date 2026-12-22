@@ -50,7 +50,7 @@
     "@mjackson/headers": "^0.11.1"
   },
   "peerDependencies": {
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "catalog:",
@@ -60,6 +60,6 @@
     "publint": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   }
 }
