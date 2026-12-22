@@ -37,7 +37,7 @@ Unsuccessful lookups return `Result.err(HibpError)`. The error has `_tag: "HibpE
 
 ## Privacy
 
-SHA-1 is computed locally using Web Crypto. Only its first five hexadecimal characters are sent over HTTPS; the full hash and password are never transmitted by this package. Matching happens locally. Response padding is always enabled, redirects are not followed, and credentials are omitted. There is no logging, caching, telemetry, or API key requirement. Raw transport errors are not attached to the public error, preventing custom transports from exposing credentials through error messages.
+SHA-1 is computed locally using Web Crypto. Only its first five hexadecimal characters are sent over HTTPS; the full hash and password are never transmitted by this package. Matching happens locally. Response padding is always enabled, the request identifies the package with `User-Agent: @mcansh/hibp`, redirects are not followed, and credentials are omitted. There is no logging, caching, telemetry, or API key requirement. Raw transport errors are not attached to the public error, preventing custom transports from exposing credentials through error messages.
 
 HIBP still receives a hash prefix and connection metadata. This is privacy preservation through k-anonymity, not complete anonymity. Check completed passwords on submission, rather than sending a prefix for each keystroke. SHA-1 is used only for this lookup protocol; use a dedicated password hashing algorithm for storage.
 
@@ -67,6 +67,6 @@ bun packages/hibp/test/run.ts
 node packages/hibp/test/workers.ts
 ```
 
-The TypeScript runners execute directly in each runtime; `typecheck` checks both the library and the runtime tests against the built declarations. Build before typechecking. The shared suite runs 38 tests; Workers adds native fetch success and redirect checks without `nodejs_compat`.
+The TypeScript runners execute directly in each runtime. `typecheck` builds the package, then checks the library and the runtime tests against the built declarations. The shared suite runs 38 tests; Workers adds native fetch success and redirect checks without `nodejs_compat`.
 
 Tests use synthetic passwords and mocked HTTP responses, requiring no network calls to HIBP. Workers tests run in Miniflare's real workerd engine, which requires permission to start a local server. The build verifies exports and declarations with publint and Are The Types Wrong before testing.

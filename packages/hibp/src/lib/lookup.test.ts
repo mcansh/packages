@@ -25,7 +25,10 @@ describe("lookup", () => {
     expect(fetch).toHaveBeenCalledExactlyOnceWith(
       "https://api.pwnedpasswords.com/range/80452",
       {
-        headers: { "Add-Padding": "true" },
+        headers: {
+          "Add-Padding": "true",
+          "User-Agent": "@mcansh/hibp",
+        },
         signal: expect.any(AbortSignal),
         redirect: "manual",
         credentials: "omit",
@@ -116,6 +119,7 @@ describe("lookup", () => {
     async (status) => {
       let response = new Response(`${suffix}:42`, { status })
       let text = vi.spyOn(response, "text")
+      let cancel = vi.spyOn(response.body!, "cancel")
       let fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response)
 
       await expect(lookup(password, { fetch })).rejects.toMatchObject({
@@ -125,6 +129,7 @@ describe("lookup", () => {
         message: `Pwned Passwords lookup failed (HTTP ${status})`,
       })
       expect(text).not.toHaveBeenCalled()
+      expect(cancel).toHaveBeenCalledOnce()
     },
   )
 

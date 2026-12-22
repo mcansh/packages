@@ -4,9 +4,9 @@ export async function createHash(input: string): Promise<string> {
     new TextEncoder().encode(input),
   )
 
-  let arrayBuffer = Array.from(new Uint8Array(digest), (byte) =>
+  let hexBytes = Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(16).padStart(2, "0"),
   )
 
-  return arrayBuffer.join("").toUpperCase()
+  return hexBytes.join("").toUpperCase()
 }

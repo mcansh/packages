@@ -7,8 +7,18 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mcansh/packages.git",
-    "directory": "packages/hibp"
+    "directory": "./packages/hibp"
   },
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/mcansh"
+    },
+    {
+      "type": "thanks_dev",
+      "url": "https://thanks.dev/u/gh/mcansh"
+    }
+  ],
   "files": [
     "dist",
     "README.md",
@@ -29,7 +39,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "typecheck": "tsc --noEmit && tsc -p test/tsconfig.json",
+    "typecheck": "pnpm run build && tsc --noEmit && tsc -p test/tsconfig.json",
     "test": "vitest --project hibp",
     "prepublishOnly": "pnpm run build"
   },

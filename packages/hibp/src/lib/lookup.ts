@@ -42,13 +42,21 @@ export async function lookup(
     let response = await options.fetch(
       `https://api.pwnedpasswords.com/range/${hash.slice(0, 5)}`,
       {
-        headers: { "Add-Padding": "true" },
+        headers: {
+          "Add-Padding": "true",
+          "User-Agent": "@mcansh/hibp",
+        },
         signal,
         redirect: "manual",
         credentials: "omit",
       },
     )
     if (response.status !== 200) {
+      try {
+        await response.body?.cancel()
+      } catch {
+        // The HTTP status is the lookup failure.
+      }
       throw new HibpError({
         reason: "http",
         status: response.status,

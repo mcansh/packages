@@ -94,6 +94,10 @@ export async function runContract() {
               new Headers(init.headers).get("Add-Padding") === "true",
               "padding enabled",
             )
+            assert(
+              new Headers(init.headers).get("User-Agent") === "@mcansh/hibp",
+              "user agent identifies the package",
+            )
             assert(init.redirect === "manual", "redirects disabled")
             assert(init.credentials === "omit", "credentials omitted")
             assert(init.body === undefined, "no password in request body")

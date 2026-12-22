@@ -36,6 +36,7 @@ const worker = new Miniflare({
             requests.push(request.url)
             assert.equal(request.method, "GET")
             assert.equal(request.headers.get("Add-Padding"), "true")
+            assert.equal(request.headers.get("User-Agent"), "@mcansh/hibp")
             assert.equal(request.headers.get("Authorization"), null)
             assert.equal(request.headers.get("Cookie"), null)
             assert.equal(request.body, null)
