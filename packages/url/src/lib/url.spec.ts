@@ -189,6 +189,15 @@ it("keeps a trailing space when the following nullish param is removed", () => {
   );
 });
 
+it.each(["x\t", "x\n", "x\r"])(
+  "still strips %j when the following nullish param is removed",
+  (q) => {
+    expect(keepEmpty`https://site.com/?q=${q}&page=${null}`).toBe(
+      "https://site.com/?q=x",
+    );
+  },
+);
+
 it("keeps partial values around nullish interpolations", () => {
   expect(
     keepEmpty`https://site.com/?a=x${null}&b=${undefined}y&c==${null}`,

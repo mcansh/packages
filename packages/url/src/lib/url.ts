@@ -90,10 +90,14 @@ function omitNullishEntries(input: string, offsets: Set<number>): string {
   return input.slice(0, start) + kept.join("&") + input.slice(end);
 }
 
+function isTrimmedOnlyAtEnds(code: number): boolean {
+  return code <= 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d;
+}
+
 function preserveTrailingSpace(omitted: string, original: string): string {
   if (omitted === original) return omitted;
   let end = omitted.length;
-  while (end > 0 && omitted.charCodeAt(end - 1) <= 0x20) end--;
+  while (end > 0 && isTrimmedOnlyAtEnds(omitted.charCodeAt(end - 1))) end--;
   if (end === omitted.length) return omitted;
   let encoded = "";
   for (let index = end; index < omitted.length; index++) {
