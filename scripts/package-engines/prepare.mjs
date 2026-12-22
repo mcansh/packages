@@ -54,6 +54,12 @@ const versions = [...new Set(packages.map((pkg) => pkg.minimum))].sort(
 const workspaceVitest = JSON.parse(
   readFileSync(path.join(root, "node_modules/vitest/package.json"), "utf8"),
 )
+const matchersVitest = JSON.parse(
+  readFileSync(
+    path.join(root, "packages/vitest-response-matchers/package.json"),
+    "utf8",
+  ),
+).peerDependencies.vitest
 
 for (let version of versions) {
   let directory = path.join(output, version)
@@ -69,7 +75,10 @@ for (let version of versions) {
     dependencies[pkg.name] = `file:./packages/${pkg.filename}`
   }
 
-  let modernVitest = semver.satisfies(version, workspaceVitest.engines.node)
+  // The packed matchers peer is Vitest 3. Workspace Vitest 5 cannot be installed beside it.
+  let modernVitest =
+    semver.satisfies(version, workspaceVitest.engines.node) &&
+    semver.satisfies(workspaceVitest.version, matchersVitest)
   dependencies.vitest = modernVitest ? workspaceVitest.version : "3.2.4"
   // Pin Vitest 3's Vite peer to a release that supports early Node 20.
   if (!modernVitest) dependencies.vite = "6.4.3"
