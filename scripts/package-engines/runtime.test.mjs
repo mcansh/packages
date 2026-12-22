@@ -96,33 +96,48 @@ async function checkHelmet(helmet) {
   )
 }
 
-test("http-helmet: ESM public exports and header generation", async () =>
-  checkHelmet(await import("@mcansh/http-helmet")))
-test("http-helmet: CommonJS public exports and header generation", async () =>
-  checkHelmet(require("@mcansh/http-helmet")))
+const helmetInstalled = Object.hasOwn(
+  consumer.dependencies,
+  "@mcansh/http-helmet",
+)
 
-test("http-helmet/react: both entry formats render the nonce context with React 18", async () => {
-  const React = require("react")
-  const { renderToStaticMarkup } = require("react-dom/server")
-  for (const api of [
-    await import("@mcansh/http-helmet/react"),
-    require("@mcansh/http-helmet/react"),
-  ]) {
-    function Child() {
-      return React.createElement("span", null, api.useNonce())
-    }
-    assert.equal(
-      renderToStaticMarkup(
-        React.createElement(
-          api.NonceProvider,
-          { nonce: "test-nonce" },
-          React.createElement(Child),
+test(
+  "http-helmet: ESM public exports and header generation",
+  { skip: !helmetInstalled },
+  async () => checkHelmet(await import("@mcansh/http-helmet")),
+)
+test(
+  "http-helmet: CommonJS public exports and header generation",
+  { skip: !helmetInstalled },
+  async () => checkHelmet(require("@mcansh/http-helmet")),
+)
+
+test(
+  "http-helmet/react: both entry formats render the nonce context with React 18",
+  { skip: !helmetInstalled },
+  async () => {
+    const React = require("react")
+    const { renderToStaticMarkup } = require("react-dom/server")
+    for (const api of [
+      await import("@mcansh/http-helmet/react"),
+      require("@mcansh/http-helmet/react"),
+    ]) {
+      function Child() {
+        return React.createElement("span", null, api.useNonce())
+      }
+      assert.equal(
+        renderToStaticMarkup(
+          React.createElement(
+            api.NonceProvider,
+            { nonce: "test-nonce" },
+            React.createElement(Child),
+          ),
         ),
-      ),
-      "<span>test-nonce</span>",
-    )
-  }
-})
+        "<span>test-nonce</span>",
+      )
+    }
+  },
+)
 
 test("vitest-response-matchers: every standalone matcher", async () => {
   const m = await import("@mcansh/vitest-response-matchers/matchers")
