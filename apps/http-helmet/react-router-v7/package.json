@@ -6,7 +6,6 @@
     "build": "react-router build",
     "dev": "react-router dev",
     "start": "react-router-serve ./build/server/index.js",
-    "lint": "oxlint",
     "typecheck": "react-router typegen && tsc --build --noEmit"
   },
   "dependencies": {
@@ -24,7 +23,6 @@
     "@types/node": "catalog:",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "oxlint": "^1.98.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",

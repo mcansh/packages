@@ -17,7 +17,7 @@ export const links: Route.LinksFunction = () => [
 ]
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const nonce = useNonce()
+  let nonce = useNonce()
 
   return (
     <html lang="en" className="bg-white scheme-light-dark dark:bg-gray-950">

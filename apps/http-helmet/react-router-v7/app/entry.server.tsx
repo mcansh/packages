@@ -23,8 +23,8 @@ export default function handleRequest(
   routerContext: EntryContext,
   _loadContext: RouterContextProvider,
 ) {
-  const nonce = createNonce()
-  const secureHeaders = createSecureHeaders({
+  let nonce = createNonce()
+  let secureHeaders = createSecureHeaders({
     "Content-Security-Policy": {
       "script-src": ["'self'", `'nonce-${nonce}'`],
     },
@@ -32,7 +32,7 @@ export default function handleRequest(
 
   return new Promise((resolve, reject) => {
     let shellRendered = false
-    let userAgent = request.headers.get("user-agent")
+    let userAgent = request.headers.get("User-Agent")
 
     // Ensure requests from bots and SPA Mode renders wait for all content to load before responding
     // https://react.dev/reference/react-dom/server/renderToPipeableStream#waiting-for-all-content-to-load-for-crawlers-and-static-generation
@@ -41,7 +41,7 @@ export default function handleRequest(
         ? "onAllReady"
         : "onShellReady"
 
-    const { pipe, abort } = renderToPipeableStream(
+    let { pipe, abort } = renderToPipeableStream(
       <NonceProvider nonce={nonce}>
         <ServerRouter context={routerContext} url={request.url} nonce={nonce} />
       </NonceProvider>,
@@ -49,8 +49,8 @@ export default function handleRequest(
         nonce,
         [readyOption]() {
           shellRendered = true
-          const body = new PassThrough()
-          const stream = createReadableStreamFromReadable(body)
+          let body = new PassThrough()
+          let stream = createReadableStreamFromReadable(body)
 
           responseHeaders.set("Content-Type", "text/html")
 
@@ -66,10 +66,10 @@ export default function handleRequest(
 
           pipe(body)
         },
-        onShellError(error: unknown) {
+        onShellError(error) {
           reject(error)
         },
-        onError(error: unknown) {
+        onError(error) {
           responseStatusCode = 500
           if (shellRendered) {
             console.error(error)
