@@ -11,6 +11,13 @@ const protocolsWithTrailingSlash = new Set([
   "file",
 ]);
 
+function replaceLoneSurrogates(value: string): string {
+  return value.replace(
+    /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,
+    "\uFFFD",
+  );
+}
+
 function removeLeadingTrailingSlashes(input: string): string {
   while (input.startsWith("/")) {
     input = input.slice(1);
@@ -121,9 +128,11 @@ export class UrlBuilder {
       authority = `${authority}:${this.portValue}`;
     }
     if (this.usernameValue != null || this.passwordValue != null) {
-      let userinfo = encodeURIComponent(this.usernameValue ?? "");
+      let userinfo = encodeURIComponent(
+        replaceLoneSurrogates(this.usernameValue ?? ""),
+      );
       if (this.passwordValue != null) {
-        userinfo = `${userinfo}:${encodeURIComponent(this.passwordValue)}`;
+        userinfo = `${userinfo}:${encodeURIComponent(replaceLoneSurrogates(this.passwordValue))}`;
       }
       authority = `${userinfo}@${authority}`;
     }

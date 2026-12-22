@@ -182,6 +182,13 @@ it("keeps query entries independent of fragments and paths", () => {
   );
 });
 
+it("keeps a trailing space when the following nullish param is removed", () => {
+  const q = "New York ";
+  expect(keepEmpty`https://site.com/?q=${q}&page=${null}`).toBe(
+    "https://site.com/?q=New+York+",
+  );
+});
+
 it("keeps partial values around nullish interpolations", () => {
   expect(
     keepEmpty`https://site.com/?a=x${null}&b=${undefined}y&c==${null}`,

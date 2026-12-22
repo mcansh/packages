@@ -119,6 +119,17 @@ describe("UrlBuilder", () => {
     },
   );
 
+  it("replaces an unpaired surrogate in credentials instead of throwing", () => {
+    const url = new UrlBuilder()
+      .username("\uD800")
+      .password("\uD800")
+      .domain("example.com")
+      .toURL();
+    expect(url.username).toBe("%EF%BF%BD");
+    expect(url.password).toBe("%EF%BF%BD");
+    expect(url.host).toBe("example.com");
+  });
+
   it("builds a password without a username", () => {
     const url = new UrlBuilder()
       .protocol("https")

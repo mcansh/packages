@@ -51,7 +51,11 @@ function parse(
 
   let parsed: URL;
   try {
-    parsed = new URL(omitNullishEntries(result, nullishOffsets));
+    // Removing a trailing nullish entry can leave a value's final space at the
+    // end of the string, where new URL() would trim it.
+    parsed = new URL(
+      preserveTrailingSpace(omitNullishEntries(result, nullishOffsets), result),
+    );
   } catch {
     throw new TypeError(`Invalid URL: "${result}"`);
   }
@@ -84,4 +88,15 @@ function omitNullishEntries(input: string, offsets: Set<number>): string {
     return equals !== -1 && equals < entry.length - 1;
   });
   return input.slice(0, start) + kept.join("&") + input.slice(end);
+}
+
+function preserveTrailingSpace(omitted: string, original: string): string {
+  if (omitted === original) return omitted;
+  return omitted.replace(/[\u0000-\u0020]+$/, (tail) =>
+    Array.from(
+      tail,
+      (char) =>
+        `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`,
+    ).join(""),
+  );
 }
