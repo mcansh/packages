@@ -570,9 +570,9 @@ importers:
 
   packages/vitest-response-matchers:
     dependencies:
-      '@mjackson/headers':
-        specifier: ^0.11.1
-        version: 0.11.1
+      '@remix-run/headers':
+        specifier: ^1.1.2
+        version: 1.1.2
     devDependencies:
       '@arethetypeswrong/core':
         specifier: 'catalog:'
@@ -1534,9 +1534,6 @@ packages:
   '@mdx-js/mdx@2.3.0':
     resolution: {integrity: sha512-jLuwRlz8DQfQNiUCJR50Y09CGPq3fLtmtUQfVrj79E0JWu3dvsVcxVIcfhR5h0iXu+/z++zDrYeiJqifRynJkA==}
 
-  '@mjackson/headers@0.11.1':
-    resolution: {integrity: sha512-uXXhd4rtDdDwkqAuGef1nuafkCa1NlTmEc1Jzc0NL4YiA1yON1NFXuqJ3hOuKvNKQwkiDwdD+JJlKVyz4dunFA==}
-
   '@npmcli/fs@3.1.1':
     resolution: {integrity: sha512-q9CRWjpHCMIh5sVyefoD1cA7PkvILqCZsnSOEUUivORLjxCO/Irmue2DprETiNgEqktDBZaM1Bi+jrarx1XdCg==}
     engines: {node: ^14.17.0 || ^16.13.0 || >=18.0.0}
@@ -1939,6 +1936,9 @@ packages:
     peerDependenciesMeta:
       typescript:
         optional: true
+
+  '@remix-run/headers@1.1.2':
+    resolution: {integrity: sha512-ZBRBUQ0n7aXW+wP0ZQQwxUPBCRnrtYsNXWXC4kmrSnVfFYOZ9mjODR8ZR7vaMmtcUf1ub6inZhMUlh3Xbz/pLA==}
 
   '@remix-run/node-fetch-server@1.2.0':
     resolution: {integrity: sha512-+TCBMOsMqRc01Tsaw2IRNvPJ2OXEOUJlYbmHm7quy1PBIL+XwfQkmU2D7Oxo2BKA8RQ6Ca3G7Jr2pz1Xe8zo4A==}
@@ -6641,8 +6641,6 @@ snapshots:
       unist-util-visit: 4.1.2
       vfile: 5.3.7
 
-  '@mjackson/headers@0.11.1': {}
-
   '@npmcli/fs@3.1.1':
     dependencies:
       semver: 7.8.6
@@ -6984,6 +6982,8 @@ snapshots:
       express: 4.22.3(supports-color@10.2.2)
     optionalDependencies:
       typescript: 7.1.2
+
+  '@remix-run/headers@1.1.2': {}
 
   '@remix-run/node-fetch-server@1.2.0': {}
 
