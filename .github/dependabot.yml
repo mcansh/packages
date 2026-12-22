@@ -4,11 +4,19 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    assignees:
+      - "mcansh"
 
   - package-ecosystem: "github-actions"
     directory: /
     schedule:
       interval: daily
+    assignees:
+      - "mcansh"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
 
   - package-ecosystem: "npm"
     directory: /
@@ -16,11 +24,14 @@ updates:
       interval: weekly
       time: "10:00"
       timezone: "America/Detroit"
+    assignees:
+      - "mcansh"
     groups:
-      "@remix-run":
+      "remix":
         patterns:
           - "@remix-run/*"
-      "@react-router":
+          - "remix"
+      "react-router":
         patterns:
           - "@react-router/*"
           - "react-router"
@@ -30,7 +41,19 @@ updates:
           - "react-dom"
           - "@types/react"
           - "@types/react-dom"
+      "oxc":
+        patterns:
+          - "@oxlint/*"
+          - "oxfmt"
+          - "oxlint"
+          - "oxlint-tsgolint"
       "tailwindcss":
         patterns:
           - "tailwindcss"
           - "@tailwindcss/*"
+      "vite":
+        patterns:
+          - "@vitejs/*"
+          - "@vitest/*"
+          - "vite"
+          - "vitest"
