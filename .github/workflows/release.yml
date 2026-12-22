@@ -27,15 +27,15 @@ jobs:
       published: ${{ steps.changesets.outputs.published }}
     steps:
       - name: ⬇️ Checkout repo
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: ⎔ Setup node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".node-version"
 
       - name: 🟧 Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           run_install: |
             - recursive: true
@@ -49,7 +49,7 @@ jobs:
         # publish to npm & github packages.
       - name: 🚀 PR / Publish
         id: changesets
-        uses: changesets/action@v2
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           version-script: pnpm run changeset:version
           commit-message: "chore: Update version for release"
@@ -65,12 +65,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: ⬇️ Checkout repo
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: 📝 Comment on issues
-        uses: remix-run/release-comment-action@v0.5.1
+        uses: remix-run/release-comment-action@a30a8b833fbed247f079f065c093f48b47f16c03 # v0.5.1
         with:
           DIRECTORY_TO_CHECK: "./packages"
           PACKAGE_NAME: "@mcansh/http-helmet"
