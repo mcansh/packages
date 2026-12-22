@@ -89,6 +89,27 @@ it("keeps zero, false, and empty string interpolations", () => {
   );
 });
 
+it("keeps an empty value for an interpolated query key", () => {
+  expect(urlString`https://site.com/?${"q"}=${""}`).toBe(
+    "https://site.com/?q=",
+  );
+});
+
+it("keeps the last retained value for a repeated query key", () => {
+  expect(
+    urlString`https://site.com/?q=${""}&&${"\t"}&q=value&%71=${null}&q&q=`,
+  ).toBe("https://site.com/?q=value");
+  expect(urlString`https://site.com/?q=value&q=${""}&q=${undefined}`).toBe(
+    "https://site.com/?q=",
+  );
+});
+
+it("keeps empty query values with malformed percent escapes in the key", () => {
+  expect(urlString`https://site.com/?%=${""}&%FF=${""}`).toBe(
+    "https://site.com/?%25=&%EF%BF%BD=",
+  );
+});
+
 it.each([
   {
     filter: undefined,

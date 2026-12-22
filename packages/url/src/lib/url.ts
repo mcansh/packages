@@ -28,20 +28,13 @@ export function url(
   }
 
   let result = "";
-  let explicitEmpty = new Set<string>();
+  let emptyInterpolations = new Set<number>();
 
-  // build url
   strings.raw.forEach((string, index) => {
+    result += string;
     let value = values[index];
-    if (value == null) {
-      result += string;
-      return;
-    }
-    if (value === "") {
-      let key = queryKeyBefore(string);
-      if (key !== undefined) explicitEmpty.add(key);
-    }
-    result += string + value;
+    if (value === "") emptyInterpolations.add(result.length);
+    if (value != null) result += value;
   });
 
   // validate url
@@ -50,26 +43,46 @@ export function url(
   }
 
   let url = new URL(result);
+  if (!url.search) {
+    url.search = "";
+    return url;
+  }
+
   let searchParams = new URLSearchParams();
 
-  // Drop null and undefined. Keep an empty string when the query wrote `key=`.
-  for (let [key, value] of url.searchParams.entries()) {
+  let queryStart = result.indexOf("?") + 1;
+  let fragmentStart = result.indexOf("#", queryStart);
+  let rawFields = result
+    .slice(queryStart, fragmentStart === -1 ? undefined : fragmentStart)
+    .split("&");
+  let fields = url.search.slice(1).split("&");
+  let entries = url.searchParams.entries();
+  let offset = queryStart;
+
+  // URL preserves `&` boundaries, while URLSearchParams skips empty fields.
+  for (let [index, rawField] of rawFields.entries()) {
+    let fieldStart = offset;
+    offset += rawField.length + 1;
+    if (!fields[index]) continue;
+
+    let entry = entries.next();
+    if (entry.done) break;
+    let [key, value] = entry.value;
     if (value === "null" || value === "undefined") continue;
-    if (value === "" && !explicitEmpty.has(key)) continue;
+    if (value === "") {
+      let separator = rawField.indexOf("=");
+      if (separator === -1) continue;
+
+      let position = fieldStart + separator + 1;
+      while (position < offset && !emptyInterpolations.has(position)) {
+        position++;
+      }
+      if (position === offset) continue;
+    }
     searchParams.set(key, value);
   }
 
   url.search = searchParams.toString();
 
   return url;
-}
-
-function queryKeyBefore(chunk: string): string | undefined {
-  let start = Math.max(chunk.lastIndexOf("?"), chunk.lastIndexOf("&"));
-  if (start === -1) return;
-  let key = chunk.slice(start + 1);
-  if (!key.endsWith("=")) return;
-  key = key.slice(0, -1);
-  if (key === "" || /[/#]/.test(key)) return;
-  return decodeURIComponent(key.replaceAll("+", " "));
 }
