@@ -92,11 +92,12 @@ function omitNullishEntries(input: string, offsets: Set<number>): string {
 
 function preserveTrailingSpace(omitted: string, original: string): string {
   if (omitted === original) return omitted;
-  return omitted.replace(/[\u0000-\u0020]+$/, (tail) =>
-    Array.from(
-      tail,
-      (char) =>
-        `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`,
-    ).join(""),
-  );
+  let end = omitted.length;
+  while (end > 0 && omitted.charCodeAt(end - 1) <= 0x20) end--;
+  if (end === omitted.length) return omitted;
+  let encoded = "";
+  for (let index = end; index < omitted.length; index++) {
+    encoded += `%${omitted.charCodeAt(index).toString(16).toUpperCase().padStart(2, "0")}`;
+  }
+  return omitted.slice(0, end) + encoded;
 }
