@@ -5,6 +5,34 @@ import "../dist/client"
 let response = new Response()
 expectTypeOf(expect(response).toHaveStatus(200)).toEqualTypeOf<void>()
 expectTypeOf(
+  expect(response).toHaveCookie({
+    name: "session",
+    value: "abc",
+    httpOnly: true,
+    path: "/",
+    sameSite: "Lax",
+  }),
+).toEqualTypeOf<void>()
+expectTypeOf(
+  expect(response).toHaveCookie({ name: "session" }),
+).toEqualTypeOf<void>()
+expectTypeOf(
+  expect(response).toHaveCookie(
+    "session=abc; Domain=example.com; Path=/admin; Max-Age=60; Secure; HttpOnly; SameSite=Lax",
+  ),
+).toEqualTypeOf<void>()
+expectTypeOf(
+  expect(response).toHaveCookies([{ name: "session", secure: true }]),
+).toEqualTypeOf<void>()
+expectTypeOf(
+  expect(response).toHaveCookies([
+    { name: "session", value: "abc", secure: true },
+  ]),
+).toEqualTypeOf<void>()
+
+// @ts-expect-error A cookie expectation is one string or one object.
+expect(response).toHaveCookie("session", "abc")
+expectTypeOf(
   expect(response).toMatchResponse({ status: 200, statusText: "OK" }),
 ).toEqualTypeOf<Promise<void>>()
 expectTypeOf(expect(response).toMatchResponse(response)).toEqualTypeOf<

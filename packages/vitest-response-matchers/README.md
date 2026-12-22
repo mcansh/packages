@@ -48,18 +48,43 @@ let response = new Response("Hello World!", {
 expect(response).toHaveHeader("x-custom-header", "value")
 ```
 
-### `toHaveCookies`
+### `toHaveCookie`
 
-Check if the response has any of the expected cookies. Formatting is normalized on both sides. Pass `{ strict: true }` to require exactly the expected cookies, regardless of order.
+Check one cookie. A string is the whole `Set-Cookie` value, with formatting normalized on both sides. An object compares only the fields you include. `name` is required, and omitting `value` checks that a cookie with that name is present.
 
 ```typescript
 let response = new Response("Hello World!", {
   headers: {
-    "Set-Cookie": "name=value; Path=/",
+    "Set-Cookie": "name=value; Path=/; HttpOnly",
   },
 })
 
-expect(response).toHaveCookies(["name=value; Path=/"])
+expect(response).toHaveCookie("name=value; Path=/; HttpOnly")
+expect(response).toHaveCookie({
+  name: "name",
+  value: "value",
+  path: "/",
+  httpOnly: true,
+})
+expect(response).toHaveCookie({ name: "name" })
+```
+
+### `toHaveCookies`
+
+Check if the response has any of the expected cookies. A string is a full cookie and formatting is normalized on both sides. An object compares only the fields you include, so omitting `value` matches by name. Pass `{ strict: true }` to require exactly those cookies, regardless of order.
+
+```typescript
+let response = new Response("Hello World!", {
+  headers: {
+    "Set-Cookie": "name=value; Path=/; HttpOnly",
+  },
+})
+
+expect(response).toHaveCookies(["name=value; Path=/; HttpOnly"])
+expect(response).toHaveCookies([
+  { name: "name", value: "value", path: "/", httpOnly: true },
+])
+expect(response).toHaveCookies([{ name: "name" }])
 ```
 
 ### `toHaveStatusText`

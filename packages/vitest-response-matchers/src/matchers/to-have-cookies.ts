@@ -1,5 +1,12 @@
 import { SetCookie } from "@remix-run/headers/set-cookie"
 
+import {
+  cookieMatches,
+  describeCookie,
+  isCookieRecord,
+  responseHeaders,
+  type ExpectedCookie,
+} from "./cookie"
 import type { MatcherResult } from "./matcher"
 
 /**
@@ -19,42 +26,47 @@ import type { MatcherResult } from "./matcher"
  */
 export function toHaveCookies(
   response: Response | ResponseInit,
-  cookies: Array<string>,
+  cookies: Array<ExpectedCookie>,
   options?: { strict?: boolean },
 ): Awaited<MatcherResult> {
-  let headers =
-    response.headers instanceof Headers
-      ? response.headers
-      : new Headers(response.headers)
-
-  let responseCookies = headers.getSetCookie()
-  let cookiesArray = responseCookies
-    .map((cookie) => new SetCookie(cookie).toString())
-    .sort()
-  let expectedCookies = cookies
-    .map((cookie) => new SetCookie(cookie).toString())
-    .sort()
+  let responseCookies = responseHeaders(response)
+    .getSetCookie()
+    .map((cookie) => new SetCookie(cookie))
+  let structured = cookies.some(isCookieRecord)
+  let expectedCookies = structured
+    ? cookies.map(describeCookie)
+    : cookies.map((cookie) => new SetCookie(cookie).toString()).sort()
+  let actualCookies = structured
+    ? responseCookies.map((cookie) => cookie.toString()).sort()
+    : responseCookies.map((cookie) => cookie.toString()).sort()
 
   if (responseCookies.length === 0) {
     return {
       pass: false,
       message: () =>
         `Expected "Set-Cookie" header to be present, but it was not found`,
-      actual: cookiesArray,
+      actual: actualCookies,
       expected: expectedCookies,
     }
   }
 
+  let used = new Set<number>()
+  for (let expected of cookies) {
+    let index = responseCookies.findIndex((cookie, cookieIndex) => {
+      return !used.has(cookieIndex) && cookieMatches(cookie, expected)
+    })
+    if (index !== -1) used.add(index)
+  }
+
   let pass = options?.strict
-    ? cookiesArray.length === expectedCookies.length &&
-      cookiesArray.every((cookie, index) => cookie === expectedCookies[index])
-    : cookiesArray.some((cookie) => expectedCookies.includes(cookie))
+    ? used.size === cookies.length && used.size === responseCookies.length
+    : used.size > 0
 
   return {
     pass,
     message: () => `Expected response to have cookies: ${expectedCookies}`,
     expected: expectedCookies,
-    actual: cookiesArray,
+    actual: actualCookies,
   }
 }
 
@@ -176,6 +188,45 @@ if (import.meta.vitest) {
     expect({ headers: { "set-cookie": "session=abc; Path=/" } }).toHaveCookies([
       "session=abc; Path=/",
       "missing=value",
+    ])
+  })
+
+  it("matches a structured cookie by name when value is omitted", () => {
+    expect({
+      headers: { "set-cookie": "session=abc; Path=/; HttpOnly" },
+    }).toHaveCookies([{ name: "session" }])
+  })
+
+  it("matches structured cookies without requiring unlisted attributes", () => {
+    expect({
+      headers: { "set-cookie": "session=abc; Path=/; HttpOnly" },
+    }).toHaveCookies([{ name: "session", value: "abc", httpOnly: true }])
+  })
+
+  it("strict structured cookies ignore unlisted attributes and reject extras", () => {
+    expect({
+      headers: { "set-cookie": "session=abc; Path=/; HttpOnly" },
+    }).toHaveCookies([{ name: "session", value: "abc", path: "/" }], {
+      strict: true,
+    })
+
+    let headers = new Headers()
+    headers.append("set-cookie", "session=abc; Path=/")
+    headers.append("set-cookie", "user=xyz; Path=/")
+    expect(() => {
+      expect({ headers }).toHaveCookies(
+        [{ name: "session", value: "abc", path: "/" }],
+        { strict: true },
+      )
+    }).toThrow()
+  })
+
+  it("non-strict structured cookies pass when any cookie matches", () => {
+    expect({
+      headers: { "set-cookie": "session=abc; Path=/" },
+    }).toHaveCookies([
+      { name: "missing", value: "no" },
+      { name: "session", value: "abc", path: "/" },
     ])
   })
 }
