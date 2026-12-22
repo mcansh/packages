@@ -206,6 +206,41 @@ it("allows harmless dot prefixes and normalized paths inside the root", async ()
   expect(tmp.files).toEqual([Path.join(tmp.directory, "..ok")]);
 });
 
+it.each([
+  ["Readme", "readme"],
+  ["Foo/a", "foo/a"],
+])(
+  "reports a case-only collision of %j and %j as a duplicate when the filesystem cannot store both",
+  async (first, second) => {
+    await using parent = await createTemporaryFiles({
+      filePath: "keep",
+      contents: "",
+    });
+    try {
+      await using tmp = await createTemporaryFiles(
+        { parentDirectory: parent.directory },
+        { filePath: first, contents: "a" },
+        { filePath: second, contents: "b" },
+      );
+      expect(await Fsp.readFile(Path.join(tmp.directory, first), "utf8")).toBe(
+        "a",
+      );
+      expect(await Fsp.readFile(Path.join(tmp.directory, second), "utf8")).toBe(
+        "b",
+      );
+    } catch (error) {
+      let namesAnInput =
+        error instanceof TypeError &&
+        (error.message ===
+          `Duplicate temporary file path: ${Path.normalize(first)}` ||
+          error.message ===
+            `Duplicate temporary file path: ${Path.normalize(second)}`);
+      if (!namesAnInput) throw error;
+      expect(await Fsp.readdir(parent.directory)).toEqual(["keep"]);
+    }
+  },
+);
+
 it.each(["file", "./file", "dir/../file"])(
   "rejects duplicate destination %j before writing",
   async (filePath) => {

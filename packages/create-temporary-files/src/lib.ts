@@ -13,6 +13,12 @@ type Options = {
 
 type Files = [TemporaryFile, ...TemporaryFile[]];
 
+function isFileExistsError(
+  error: unknown,
+): error is NodeJS.ErrnoException & { path?: string } {
+  return error instanceof Error && "code" in error && error.code === "EEXIST";
+}
+
 export async function createTemporaryFiles(
   ...args: Files | [options: Options, ...Files]
 ) {
@@ -65,6 +71,14 @@ export async function createTemporaryFiles(
   } catch (error) {
     await Promise.allSettled(writes);
     await Fsp.rm(directory, { recursive: true, force: true });
+    if (isFileExistsError(error)) {
+      let failed = inputs.find(
+        (file) => Path.join(directory, file.filePath) === error.path,
+      );
+      throw new TypeError(
+        `Duplicate temporary file path: ${failed?.filePath ?? error.path}`,
+      );
+    }
     throw error;
   }
 

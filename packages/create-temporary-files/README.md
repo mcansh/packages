@@ -29,7 +29,7 @@ Pass at least one file. The helper reads each path and its contents when called.
 
 Use relative file paths such as `nested/file.txt`. Absolute paths, directory names ending in a separator, and paths that resolve outside the temporary directory reject the entire batch before creation.
 
-Each normalized path must be unique. For example, `file.txt` and `dir/../file.txt` conflict. Writes also fail if the filesystem treats two different names as the same file.
+Each normalized path must be unique. For example, `file.txt` and `dir/../file.txt` conflict. If the filesystem treats two different names as the same file, the call rejects with a duplicate-path `TypeError` and removes the new directory.
 
 ## Choose a parent directory and prefix
 
