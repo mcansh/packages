@@ -104,6 +104,7 @@ for (let version of versions) {
     "registration.test.mjs",
     "consumer-types.ts",
     "tsconfig.json",
+    "vitest.config.mjs",
   ]) {
     copyFileSync(
       path.join(import.meta.dirname, fixture),
