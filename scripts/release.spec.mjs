@@ -47,9 +47,15 @@ async function fixture(t) {
     )
     await writeFile(path.join(cwd, "index.js"), "module.exports = {}\n")
   }
+  let rootManifest = JSON.parse(
+    await readFile(new URL("../package.json", import.meta.url), "utf8"),
+  )
   await writeFile(
     path.join(directory, "package.json"),
-    JSON.stringify({ private: true, packageManager: "pnpm@12.9.1" }) + "\n",
+    JSON.stringify({
+      private: true,
+      packageManager: rootManifest.packageManager,
+    }) + "\n",
   )
   await writeFile(
     path.join(directory, "pnpm-workspace.yaml"),
