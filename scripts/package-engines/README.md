@@ -9,7 +9,7 @@ pnpm run build:packages
 pnpm run test:engines:prepare
 ```
 
-The preparation command prints each generated runtime directory. Switch to that exact Node.js version, enter its directory under `.package-engines`, and run:
+The preparation command prints each generated runtime directory and writes a local `vitest.config.mjs` so the registration command does not load the workspace Vitest config. Switch to that exact Node.js version, enter its directory under `.package-engines`, and run:
 
 ```sh
 npm install --ignore-scripts --engine-strict --no-audit --no-fund
