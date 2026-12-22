@@ -22,22 +22,27 @@ function isFileExistsError(
 export async function createTemporaryFiles(
   ...args: Files | [options: Options, ...Files]
 ) {
-  const [first = {}, ...rest] = args
-  const startsWithFile = "filePath" in first
-  const options = startsWithFile ? {} : first
-  const files = startsWithFile ? [first, ...rest] : rest
+  let [first = {}, ...rest] = args
+  let options: Options = {}
+  let files: TemporaryFile[] = []
+  if ("filePath" in first) {
+    files = [first, ...rest]
+  } else {
+    options = first
+    files = rest
+  }
   if (files.length === 0) {
     throw new TypeError("Expected at least one file")
   }
 
-  const { parentDirectory = ".", prefix = "tmp-" } = options
+  let { parentDirectory = ".", prefix = "tmp-" } = options
   if (!prefix || prefix === "." || prefix === ".." || /[\\/:\0]/.test(prefix)) {
     throw new TypeError("Invalid temporary directory prefix")
   }
 
-  const paths = new Set<string>()
-  const inputs = files.map(({ filePath, contents }) => {
-    const relative = Path.normalize(filePath)
+  let paths = new Set<string>()
+  let inputs = files.map(({ filePath, contents }) => {
+    let relative = Path.normalize(filePath)
     if (
       Path.parse(relative).root ||
       relative === "." ||
@@ -55,11 +60,11 @@ export async function createTemporaryFiles(
     return { filePath: relative, contents }
   })
 
-  const directory = await Fsp.mkdtemp(Path.resolve(parentDirectory, prefix))
+  let directory = await Fsp.mkdtemp(Path.resolve(parentDirectory, prefix))
   let cleanup: Promise<void> | undefined
 
-  const writes = inputs.map(async (file) => {
-    const destination = Path.join(directory, file.filePath)
+  let writes = inputs.map(async (file) => {
+    let destination = Path.join(directory, file.filePath)
     await Fsp.mkdir(Path.dirname(destination), { recursive: true })
     await Fsp.writeFile(destination, file.contents, { flag: "wx" })
     return destination

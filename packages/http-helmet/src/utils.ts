@@ -72,15 +72,13 @@ export function createNonce(): string {
     Uint8Array.prototype as Uint8Array & { toBase64?: () => string }
   ).toBase64
 
-  return typeof toBase64 === "function"
-    ? toBase64.call(new TextEncoder().encode(uuid))
-    : btoa(uuid)
+  return toBase64 ? toBase64.call(new TextEncoder().encode(uuid)) : btoa(uuid)
 }
 
 export function removeInsecureHeaders(responseHeaders: HeadersInit): Headers {
-  const headers = new Headers(responseHeaders)
+  let headers = new Headers(responseHeaders)
 
-  for (const key of removalHeaders) {
+  for (let key of removalHeaders) {
     headers.delete(key)
   }
 

@@ -87,4 +87,4 @@ export const removalHeaders = [
   "X-dtHealthCheck",
   "X-dtInjectedServlet",
   "X-ruxit-JS-Agent",
-];
+]

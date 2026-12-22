@@ -6,7 +6,7 @@ import { expect, it, vi } from "vitest"
 import { createTemporaryFiles } from "./lib.ts"
 
 it("delegates transient retries to Node in one scope-exit disposal", async () => {
-  const remove = vi.spyOn(Fsp, "rm")
+  let remove = vi.spyOn(Fsp, "rm")
   try {
     let directory: string
     {
@@ -29,11 +29,11 @@ it("delegates transient retries to Node in one scope-exit disposal", async () =>
 })
 
 it("shares a failed disposal and retries on the next call", async () => {
-  const tmp = await createTemporaryFiles({ filePath: "file", contents: "ok" })
-  const error = new Error("temporary removal failure")
-  const remove = vi.spyOn(Fsp, "rm").mockRejectedValueOnce(error)
+  let tmp = await createTemporaryFiles({ filePath: "file", contents: "ok" })
+  let error = new Error("temporary removal failure")
+  let remove = vi.spyOn(Fsp, "rm").mockRejectedValueOnce(error)
   try {
-    const first = tmp[Symbol.asyncDispose]()
+    let first = tmp[Symbol.asyncDispose]()
     expect(tmp[Symbol.asyncDispose]()).toBe(first)
     await expect(first).rejects.toBe(error)
     expect(await Fsp.readdir(tmp.directory)).toEqual(["file"])
@@ -89,7 +89,7 @@ it("creates temporary files and cleans them up", async () => {
 })
 
 it("keeps absolute paths and safely disposes more than once", async () => {
-  const tmp = await createTemporaryFiles({
+  let tmp = await createTemporaryFiles({
     filePath: "example",
     contents: "ok",
   })
@@ -105,27 +105,25 @@ it("keeps absolute paths and safely disposes more than once", async () => {
 })
 
 it("waits for sibling writes before cleaning up a failed batch", async () => {
-  const error = new Error("write failed")
-  const mkdir = Fsp.mkdir
-  const rm = Fsp.rm
+  let error = new Error("write failed")
+  let mkdir = Fsp.mkdir
+  let rm = Fsp.rm
   let directory = ""
   let finished = false
-  const createDirectory = vi
+  let createDirectory = vi
     .spyOn(Fsp, "mkdir")
     .mockImplementation(async (path, options) => {
       directory = Path.dirname(String(path))
       if (Path.basename(String(path)) === "bad") throw error
       await new Promise<void>((resolve) => setImmediate(resolve))
-      const result = await mkdir(path, options)
+      let result = await mkdir(path, options)
       finished = true
       return result
     })
-  const remove = vi
-    .spyOn(Fsp, "rm")
-    .mockImplementation(async (path, options) => {
-      expect(finished).toBe(true)
-      await rm(path, options)
-    })
+  let remove = vi.spyOn(Fsp, "rm").mockImplementation(async (path, options) => {
+    expect(finished).toBe(true)
+    await rm(path, options)
+  })
   try {
     await expect(
       createTemporaryFiles(
@@ -142,13 +140,13 @@ it("waits for sibling writes before cleaning up a failed batch", async () => {
 })
 
 it("removes the directory after a write error", async () => {
-  const error = new Error("write failed")
-  const write = vi.spyOn(Fsp, "writeFile").mockRejectedValueOnce(error)
+  let error = new Error("write failed")
+  let write = vi.spyOn(Fsp, "writeFile").mockRejectedValueOnce(error)
   try {
     await expect(
       createTemporaryFiles({ filePath: "file", contents: "a" }),
     ).rejects.toBe(error)
-    const directory = Path.dirname(String(write.mock.calls[0]![0]))
+    let directory = Path.dirname(String(write.mock.calls[0]![0]))
     await expect(Fsp.stat(directory)).rejects.toMatchObject({ code: "ENOENT" })
   } finally {
     write.mockRestore()
@@ -156,20 +154,21 @@ it("removes the directory after a write error", async () => {
 })
 
 it("captures the input before the caller can mutate it", async () => {
-  const file = { filePath: "before", contents: "original" }
-  const pending = createTemporaryFiles(file)
+  let file = { filePath: "before", contents: "original" }
+  let pending = createTemporaryFiles(file)
   file.filePath = "after"
   file.contents = "changed"
 
   await using tmp = await pending
-  const path = Path.join(tmp.directory, "before")
+  let path = Path.join(tmp.directory, "before")
   expect(tmp.files).toEqual([path])
   expect(await Fsp.readFile(path, "utf8")).toBe("original")
 })
 
 it("requires at least one file at runtime", async () => {
   await expect(
-    Reflect.apply(createTemporaryFiles, undefined, []),
+    // @ts-expect-error -- runtime callers can omit the required file
+    createTemporaryFiles(),
   ).rejects.toThrow("Expected at least one file")
 })
 
@@ -184,7 +183,7 @@ it.each([
   "bad\0name",
   Path.resolve("outside"),
 ])("rejects %j before creating any fixtures", async (filePath) => {
-  const create = vi
+  let create = vi
     .spyOn(Fsp, "mkdtemp")
     .mockRejectedValue(new Error("unexpected creation"))
   try {
@@ -246,7 +245,7 @@ it.each([
 it.each(["file", "./file", "dir/../file"])(
   "rejects duplicate destination %j before writing",
   async (filePath) => {
-    const write = vi.spyOn(Fsp, "writeFile")
+    let write = vi.spyOn(Fsp, "writeFile")
     try {
       await expect(
         createTemporaryFiles(
@@ -268,7 +267,7 @@ it.each(["absolute", "relative"])(
       filePath: "keep",
       contents: "original",
     })
-    const parentDirectory =
+    let parentDirectory =
       kind === "absolute"
         ? parent.directory
         : Path.relative(process.cwd(), parent.directory)
@@ -308,7 +307,8 @@ it("does not create a missing parent", async () => {
 
 it("requires a file after the parent directory option", async () => {
   await expect(
-    Reflect.apply(createTemporaryFiles, undefined, [{ parentDirectory: "." }]),
+    // @ts-expect-error -- runtime callers can omit the required file
+    createTemporaryFiles({ parentDirectory: "." }),
   ).rejects.toThrow("Expected at least one file")
 })
 
@@ -326,8 +326,8 @@ it("keeps sibling directories with the same prefix separate", async () => {
     filePath: "keep",
     contents: "",
   })
-  const options = { parentDirectory: parent.directory, prefix: "test-" }
-  const file = { filePath: "file", contents: "hello" }
+  let options = { parentDirectory: parent.directory, prefix: "test-" }
+  let file = { filePath: "file", contents: "hello" }
   await using first = await createTemporaryFiles(options, file)
   {
     await using second = await createTemporaryFiles(options, file)
