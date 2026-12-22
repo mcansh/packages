@@ -23,7 +23,7 @@
     "version:experimental": "node scripts/version.js experimental",
     "test:engines:prepare": "node scripts/package-engines/prepare.mjs",
     "typecheck": "pnpm run --recursive typecheck",
-    "validate": "run-p build lint format typecheck"
+    "validate": "pnpm run build && pnpm run lint && pnpm run format && pnpm run typecheck"
   },
   "dependencies": {
     "@changesets/cli": "^3.2.0",
