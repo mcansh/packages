@@ -21,30 +21,29 @@ export function toHaveCookies(
   response: Response | ResponseInit,
   cookies: Array<string>,
   options?: { strict?: boolean },
-): MatcherResult {
+): Awaited<MatcherResult> {
   let headers =
     response.headers instanceof Headers
       ? response.headers
       : new Headers(response.headers)
 
   let responseCookies = headers.getSetCookie()
-
-  if (responseCookies.length === 0) {
-    return {
-      pass: false,
-      message: () =>
-        `Expected "Set-Cookie" header to be present, but it was not found`,
-      actual: headers.get("set-cookie"),
-      expected: cookies,
-    }
-  }
-
   let cookiesArray = responseCookies
     .map((cookie) => new SetCookie(cookie).toString())
     .sort()
   let expectedCookies = cookies
     .map((cookie) => new SetCookie(cookie).toString())
     .sort()
+
+  if (responseCookies.length === 0) {
+    return {
+      pass: false,
+      message: () =>
+        `Expected "Set-Cookie" header to be present, but it was not found`,
+      actual: cookiesArray,
+      expected: expectedCookies,
+    }
+  }
 
   let pass = options?.strict
     ? cookiesArray.length === expectedCookies.length &&
@@ -53,8 +52,8 @@ export function toHaveCookies(
 
   return {
     pass,
-    message: () => `Expected response to have cookies: ${responseCookies}`,
-    expected: cookies,
+    message: () => `Expected response to have cookies: ${expectedCookies}`,
+    expected: expectedCookies,
     actual: cookiesArray,
   }
 }
@@ -132,6 +131,26 @@ if (import.meta.vitest) {
     expect({
       headers: { "set-cookie": "session=abc; Path=/; HttpOnly" },
     }).toHaveCookies(["session=abc;path=/;httponly"], { strict: true })
+  })
+
+  it("reports the same normalized cookies in expected, actual, and the message", () => {
+    let match = toHaveCookies(
+      { headers: { "set-cookie": "session=abc; Path=/; HttpOnly" } },
+      ["session=abc;path=/;httponly"],
+      { strict: true },
+    )
+    expect(match.pass).toBe(true)
+    expect(match.expected).toEqual(match.actual)
+
+    let mismatch = toHaveCookies({ headers: { "set-cookie": "b=2; Path=/" } }, [
+      "a=1; Path=/",
+    ])
+    expect(mismatch.pass).toBe(false)
+    expect(mismatch.expected).toEqual(["a=1; Path=/"])
+    expect(mismatch.actual).toEqual(["b=2; Path=/"])
+    expect(mismatch.message()).toBe(
+      "Expected response to have cookies: a=1; Path=/",
+    )
   })
 
   it("strict mode rejects extra expected cookies and duplicate mismatches", () => {

@@ -38,6 +38,7 @@
   },
   "scripts": {
     "build": "tsdown",
+    "postbuild": "node --run test:types",
     "dev": "tsdown --watch",
     "prepublishOnly": "node --run build",
     "test": "vitest",

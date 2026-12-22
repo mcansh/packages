@@ -7,6 +7,18 @@ export default defineConfig({
     matchers: "./src/matchers/index.ts",
   },
   dts: true,
+  plugins: [
+    {
+      name: "omit-bundled-client-dts",
+      generateBundle(_options, bundle) {
+        for (let fileName of Object.keys(bundle)) {
+          if (fileName === "client.d.ts" || fileName.endsWith("/client.d.ts")) {
+            delete bundle[fileName]
+          }
+        }
+      },
+    },
+  ],
   copy: [{ from: "./src/client.ts", to: "./dist/client.d.ts" }],
   format: "esm",
   tsconfig: "tsconfig.json",
