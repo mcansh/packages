@@ -42,7 +42,7 @@
     "dev": "tsdown --watch",
     "prepublishOnly": "node --run build",
     "test": "vitest",
-    "test:types": "tsc --noEmit --strict --skipLibCheck --moduleResolution bundler --module esnext test/client.test-d.ts",
+    "test:types": "tsc --noEmit --strict --skipLibCheck --moduleResolution bundler --module esnext test/client.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
