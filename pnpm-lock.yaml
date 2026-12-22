@@ -246,9 +246,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.10.0
-      '@vitest/coverage-v8':
-        specifier: 'catalog:'
-        version: 3.2.4(vitest@3.2.4(@types/debug@4.1.12)(@types/node@24.10.0)(happy-dom@20.0.10)(jiti@2.6.1)(lightningcss@1.30.2)(yaml@2.8.1))
       publint:
         specifier: 'catalog:'
         version: 0.3.15
@@ -286,18 +283,12 @@ importers:
       '@total-typescript/tsconfig':
         specifier: 'catalog:'
         version: 1.0.4
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.10.0
       '@types/react':
         specifier: ^19.2.2
         version: 19.2.2
       '@types/react-dom':
         specifier: ^19.2.2
         version: 19.2.2(@types/react@19.2.2)
-      '@vitest/coverage-v8':
-        specifier: 'catalog:'
-        version: 3.2.4(vitest@3.2.4(@types/debug@4.1.12)(@types/node@24.10.0)(happy-dom@20.0.10)(jiti@2.6.1)(lightningcss@1.30.2)(yaml@2.8.1))
       content-security-policy-parser:
         specifier: ^0.6.0
         version: 0.6.0
@@ -331,12 +322,6 @@ importers:
       '@total-typescript/tsconfig':
         specifier: 'catalog:'
         version: 1.0.4
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.10.0
-      '@vitest/coverage-v8':
-        specifier: 'catalog:'
-        version: 3.2.4(vitest@3.2.4(@types/debug@4.1.12)(@types/node@24.10.0)(happy-dom@20.0.10)(jiti@2.6.1)(lightningcss@1.30.2)(yaml@2.8.1))
       publint:
         specifier: 'catalog:'
         version: 0.3.15
@@ -365,9 +350,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.10.0
-      '@vitest/coverage-v8':
-        specifier: 'catalog:'
-        version: 3.2.4(vitest@3.2.4(@types/debug@4.1.12)(@types/node@24.10.0)(happy-dom@20.0.10)(jiti@2.6.1)(lightningcss@1.30.2)(yaml@2.8.1))
       publint:
         specifier: 'catalog:'
         version: 0.3.15
