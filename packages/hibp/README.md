@@ -52,7 +52,7 @@ HIBP still receives a hash prefix and connection metadata. This is privacy prese
 
 All four execute the **same contract suite against the built JavaScript**, testing known SHA-1 vectors, UTF-8, request privacy, response parsing, padding, errors, cancellation, and timeouts. The package uses only Web APIs: `fetch`, Web Crypto, `TextEncoder`, `AbortSignal.timeout`, and `AbortSignal.any`. New runtime releases are supported once validated; the matrix is the compatibility promise. Availability of HIBP and network access is outside that promise.
 
-The Changesets release workflow requires this runtime matrix to pass before publishing. Workers also tests its native fetch against intercepted success and redirect responses, with all outbound traffic intercepted. Locally verified on Node 22.24.0 with workerd 1.20261210.1. Deno 2.9.7 and Bun 1.4.3 passed the contract suite before this Miniflare 5 update.
+The Changesets release workflow requires this runtime matrix to pass before publishing. Workers also tests its native fetch against intercepted success and redirect responses, with all outbound traffic intercepted. Locally verified on Node 22.24.0 with workerd 1.20261210.1. Deno 2.9.10 and Bun 1.5.0 passed the same contract suite.
 
 ## Development
 

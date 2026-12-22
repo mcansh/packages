@@ -1,5 +1,6 @@
-import { expect, it } from "vitest";
-import { createHash } from "./hash.ts";
+import { expect, it } from "vitest"
+
+import { createHash } from "./hash.ts"
 
 // Fixed vectors checked independently with Python's hashlib.sha1 over UTF-8.
 it.each([
@@ -28,6 +29,6 @@ it.each([
 ])(
   "hashes %s to uppercase, zero-padded SHA-1",
   async (_name, input, expected) => {
-    await expect(createHash(input)).resolves.toBe(expected);
+    await expect(createHash(input)).resolves.toBe(expected)
   },
-);
+)

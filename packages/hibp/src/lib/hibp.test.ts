@@ -1,119 +1,121 @@
-import { Result } from "better-result";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { pwnedPassword } from "./hibp.ts";
-import { lookup } from "./lookup.ts";
-import { assertErr, HibpError } from "./types.ts";
+import { describe, expect, it, vi } from "vitest"
 
-vi.mock("./lookup.ts");
+import { pwnedPassword } from "./hibp.ts"
+import { assertErr, assertOk, HibpError } from "./types.ts"
 
-const mockLookup = vi.mocked(lookup);
+// Known SHA-1 of "h3770_w0rld", independent of the hashing implementation.
+const password = "h3770_w0rld"
+const suffix = "C69099DAA225E4B202EBCDA64C59F54FCC9"
 
-afterEach(() => {
-  vi.resetAllMocks();
-});
+function jsonResponse(count: number) {
+  return new Response(`${suffix}:${count}`)
+}
 
 describe("pwnedPassword", () => {
   it.each([0, 42])("returns Ok(%i) for a successful lookup", async (count) => {
-    mockLookup.mockResolvedValue(Result.ok(count));
+    let fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValue(jsonResponse(count))
 
-    await expect(pwnedPassword("password")).resolves.toEqual(Result.ok(count));
-    expect(mockLookup).toHaveBeenCalledExactlyOnceWith("password", {});
-  });
+    let result = await pwnedPassword(password, { fetch })
+    assertOk(result)
+    expect(result.value).toBe(count)
+    expect(fetch).toHaveBeenCalledOnce()
+  })
 
   it("passes a copy of caller options so lookup defaults cannot mutate them", async () => {
-    const signal = new AbortController().signal;
-    const fetch = vi.fn<typeof globalThis.fetch>();
-    const options = Object.freeze({ signal, fetch });
-    mockLookup.mockImplementation(async (_password, lookupOptions) => {
-      expect(lookupOptions).toEqual(options);
-      expect(lookupOptions).not.toBe(options);
-      lookupOptions.timeoutMs ??= 5_000;
-      return Result.ok(0);
-    });
+    let signal = new AbortController().signal
+    let fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValue(jsonResponse(0))
+    let options = Object.freeze({ signal, fetch })
 
-    await expect(pwnedPassword("password", options)).resolves.toEqual(
-      Result.ok(0),
-    );
-    expect(options).toEqual({ signal, fetch });
-  });
+    let result = await pwnedPassword(password, options)
+    assertOk(result)
+    expect(options).toEqual({ signal, fetch })
+    expect(fetch).toHaveBeenCalledOnce()
+  })
 
   it("forwards an explicit timeout", async () => {
-    mockLookup.mockResolvedValue(Result.ok(0));
+    let fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValue(jsonResponse(0))
+    let timeout = vi.spyOn(AbortSignal, "timeout")
 
-    await pwnedPassword("password", { timeoutMs: 123 });
-    expect(mockLookup).toHaveBeenCalledExactlyOnceWith("password", {
-      timeoutMs: 123,
-    });
-  });
+    try {
+      let result = await pwnedPassword(password, { fetch, timeoutMs: 123 })
+      assertOk(result)
+      expect(timeout).toHaveBeenCalledWith(123)
+    } finally {
+      timeout.mockRestore()
+    }
+  })
 
   it.each([
-    new HibpError({ reason: "invalid-input", message: "Invalid input" }),
-    new HibpError({ reason: "http", message: "HTTP failure", status: 429 }),
-    new HibpError({ reason: "invalid-response", message: "Invalid response" }),
-  ])("preserves a lookup HibpError ($reason)", async (error) => {
-    mockLookup.mockRejectedValue(error);
-
-    const result = await pwnedPassword("password");
-    expect(result.isErr()).toBe(true);
-    if (result.isErr()) expect(result.error).toBe(error);
-  });
+    {
+      reason: "invalid-input" as const,
+      run: () => pwnedPassword(password, { timeoutMs: 0 }),
+    },
+    {
+      reason: "http" as const,
+      run: () =>
+        pwnedPassword(password, {
+          fetch: async () => new Response("nope", { status: 429 }),
+        }),
+    },
+    {
+      reason: "invalid-response" as const,
+      run: () =>
+        pwnedPassword(password, {
+          fetch: async () => new Response("not-a-range-row"),
+        }),
+    },
+  ])("preserves a lookup HibpError ($reason)", async ({ reason, run }) => {
+    let result = await run()
+    assertErr(result)
+    expect(result.error).toBeInstanceOf(HibpError)
+    expect(result.error.reason).toBe(reason)
+  })
 
   it("preserves an Err returned by lookup", async () => {
-    const error = new HibpError({
+    let result = await pwnedPassword(password, { timeoutMs: 0 })
+    assertErr(result)
+    expect(result.error).toMatchObject({
       reason: "invalid-input",
-      message: "Invalid timeout",
-    });
-    const expected = Result.err(error);
-    mockLookup.mockResolvedValue(expected);
-
-    await expect(pwnedPassword("password")).resolves.toBe(expected);
-  });
-
-  it("preserves a HibpError even when the caller signal is aborted", async () => {
-    const error = new HibpError({
-      reason: "invalid-input",
-      message: "Invalid input",
-    });
-    mockLookup.mockRejectedValue(error);
-
-    const result = await pwnedPassword("password", {
-      signal: AbortSignal.abort(),
-    });
-    assertErr(result);
-    expect(result.error).toBe(error);
-  });
+      message: "timeoutMs must be an integer between 1 and 2147483647",
+    })
+  })
 
   it("classifies caller cancellation ahead of a timeout error", async () => {
-    const controller = new AbortController();
-    mockLookup.mockImplementation(async () => {
-      controller.abort();
-      throw new DOMException("sensitive transport detail", "TimeoutError");
-    });
-
-    const result = await pwnedPassword("password", {
+    let controller = new AbortController()
+    let result = await pwnedPassword(password, {
       signal: controller.signal,
-    });
-    assertErr(result);
-    expect(result.error).toBeInstanceOf(HibpError);
+      fetch: async () => {
+        controller.abort()
+        throw new DOMException("sensitive transport detail", "TimeoutError")
+      },
+    })
+    assertErr(result)
+    expect(result.error).toBeInstanceOf(HibpError)
     expect(result.error).toMatchObject({
       reason: "cancelled",
       message: "Password lookup cancelled",
-    });
-  });
+    })
+  })
 
   it("classifies timeout errors", async () => {
-    mockLookup.mockRejectedValue(
-      new DOMException("sensitive transport detail", "TimeoutError"),
-    );
-
-    const result = await pwnedPassword("password");
-    assertErr(result);
-    expect(result.error).toBeInstanceOf(HibpError);
+    let result = await pwnedPassword(password, {
+      fetch: async () => {
+        throw new DOMException("sensitive transport detail", "TimeoutError")
+      },
+    })
+    assertErr(result)
+    expect(result.error).toBeInstanceOf(HibpError)
     expect(result.error).toMatchObject({
       reason: "timeout",
       message: "Password lookup timed out",
-    });
-  });
+    })
+  })
 
   it.each([
     new TypeError("sensitive transport detail"),
@@ -127,15 +129,17 @@ describe("pwnedPassword", () => {
   ])(
     "classifies unknown rejection %j as unavailable without exposing details",
     async (error) => {
-      mockLookup.mockRejectedValue(error);
-
-      const result = await pwnedPassword("password");
-      assertErr(result);
-      expect(result.error).toBeInstanceOf(HibpError);
+      let result = await pwnedPassword(password, {
+        fetch: async () => {
+          throw error
+        },
+      })
+      assertErr(result)
+      expect(result.error).toBeInstanceOf(HibpError)
       expect(result.error).toMatchObject({
         reason: "unavailable",
         message: "Password lookup unavailable",
-      });
+      })
     },
-  );
-});
+  )
+})

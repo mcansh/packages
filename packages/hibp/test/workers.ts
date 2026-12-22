@@ -1,7 +1,8 @@
-import { build } from "esbuild";
-import { Miniflare, Response } from "miniflare";
-import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict"
+import { fileURLToPath } from "node:url"
+
+import { build } from "esbuild"
+import { Miniflare, Response } from "miniflare"
 
 const { outputFiles } = await build({
   entryPoints: [fileURLToPath(new URL("./worker.ts", import.meta.url))],
@@ -9,10 +10,10 @@ const { outputFiles } = await build({
   format: "esm",
   platform: "browser",
   write: false,
-});
-assert(outputFiles[0], "worker bundle emitted");
+})
+assert(outputFiles[0], "worker bundle emitted")
 
-const requests: string[] = [];
+const requests: string[] = []
 const worker = new Miniflare({
   cf: false,
   workers: [
@@ -32,35 +33,38 @@ const worker = new Miniflare({
         outboundService: {
           type: "fetcher",
           handler(request) {
-            requests.push(request.url);
-            assert.equal(request.method, "GET");
-            assert.equal(request.headers.get("Add-Padding"), "true");
-            assert.equal(request.headers.get("Authorization"), null);
-            assert.equal(request.headers.get("Cookie"), null);
-            assert.equal(request.body, null);
+            requests.push(request.url)
+            assert.equal(request.method, "GET")
+            assert.equal(request.headers.get("Add-Padding"), "true")
+            assert.equal(request.headers.get("Authorization"), null)
+            assert.equal(request.headers.get("Cookie"), null)
+            assert.equal(request.body, null)
             if (request.url === "https://api.pwnedpasswords.com/range/80452") {
-              return new Response("C69099DAA225E4B202EBCDA64C59F54FCC9:42");
+              return new Response("C69099DAA225E4B202EBCDA64C59F54FCC9:42")
             }
-            assert.equal(request.url, "https://api.pwnedpasswords.com/range/A9993");
+            assert.equal(
+              request.url,
+              "https://api.pwnedpasswords.com/range/A9993",
+            )
             return new Response(null, {
               status: 302,
               headers: { Location: "https://redirect.invalid/" },
-            });
+            })
           },
         },
       },
     },
   ],
-});
+})
 try {
-  const response = await worker.dispatchFetch("http://localhost/");
-  const body = await response.text();
-  assert.equal(response.status, 200, body);
+  let response = await worker.dispatchFetch("http://localhost/")
+  let body = await response.text()
+  assert.equal(response.status, 200, body)
   assert.deepEqual(requests, [
     "https://api.pwnedpasswords.com/range/80452",
     "https://api.pwnedpasswords.com/range/A9993",
-  ]);
-  console.log(body);
+  ])
+  console.log(body)
 } finally {
-  await worker.dispose();
+  await worker.dispose()
 }

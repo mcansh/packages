@@ -9,7 +9,7 @@ if (import.meta.main) {
   process.exit(1)
 }
 
-export function assert(condition: unknown, message: string): asserts condition {
+export function assert(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message)
 }
 
@@ -39,7 +39,7 @@ const response =
 // and fail promptly if a runtime never delivers the abort event.
 function waitForAbort(signal: AbortSignal) {
   return new Promise<never>((_resolve, reject) => {
-    const guard = setTimeout(
+    let guard = setTimeout(
       () => reject(new Error("abort was not delivered")),
       1_000,
     )
@@ -59,11 +59,10 @@ function waitForAbort(signal: AbortSignal) {
 }
 
 export async function runContract() {
-  const tests: [string, () => Promise<void>][] = []
-  const test = (name: string, run: () => Promise<void>) =>
-    tests.push([name, run])
+  let tests: [string, () => Promise<void>][] = []
+  let test = (name: string, run: () => Promise<void>) => tests.push([name, run])
 
-  const vectors: [string, string][] = [
+  let vectors: [string, string][] = [
     ["", "DA39A3EE5E6B4B0D3255BFEF95601890AFD80709"],
     ["abc", "A9993E364706816ABA3E25717850C26C9CD0D89D"],
     [password, `80452${suffix}`],
@@ -78,14 +77,14 @@ export async function runContract() {
     [" password ", "E6EE5DBAB4167ECE69097D192D7EE8B3B5AA5292"],
     ["pass\0word", "726CCDBD77CC9BB88DB6CC320E5326531304E721"],
   ]
-  for (const [input, hash] of vectors) {
+  for (let [input, hash] of vectors) {
     test(`SHA-1 ${JSON.stringify(input)}`, async () => {
       let calls = 0
       ok(
         await pwnedPassword(input, {
           fetch: async (url, init) => {
             calls++
-            assert(init, "request options provided")
+            assert(init !== undefined, "request options provided")
             assert(
               url ===
                 `https://api.pwnedpasswords.com/range/${hash.slice(0, 5)}`,
@@ -111,20 +110,20 @@ export async function runContract() {
     })
   }
 
-  const responses: [string, number][] = [
+  let responses: [string, number][] = [
     [`${other}:12`, 0],
     [`${suffix}:0`, 0],
     [`\r\n${suffix.toLowerCase()}:42\r\n${other}:0\r\n`, 42],
     [`${suffix}:2\n${suffix}:42\n${suffix}:3`, 42],
     [`${suffix}:${Number.MAX_SAFE_INTEGER}`, Number.MAX_SAFE_INTEGER],
   ]
-  for (const [body, count] of responses) {
+  for (let [body, count] of responses) {
     test(`parse ${JSON.stringify(body)}`, async () => {
       ok(await pwnedPassword(password, { fetch: response(body) }), count)
     })
   }
 
-  for (const body of [
+  for (let body of [
     "",
     `${suffix}:42\ninvalid`,
     `${suffix}:9007199254740992`,
@@ -137,9 +136,9 @@ export async function runContract() {
     })
   }
 
-  for (const status of [302, 429, 500]) {
+  for (let status of [302, 429, 500]) {
     test(`HTTP ${status}`, async () => {
-      const result = await pwnedPassword(password, {
+      let result = await pwnedPassword(password, {
         fetch: response("", status),
       })
       err(result, "http")
@@ -148,7 +147,7 @@ export async function runContract() {
   }
 
   test("invalid input does not fetch", async () => {
-    const fetch = () => {
+    let fetch = () => {
       throw new Error("unexpected request")
     }
     // @ts-expect-error Exercise invalid input from JavaScript consumers.
@@ -156,7 +155,7 @@ export async function runContract() {
     err(await pwnedPassword(password, { fetch, timeoutMs: 0 }), "invalid-input")
   })
   test("transport errors are sanitized", async () => {
-    const result = await pwnedPassword(password, {
+    let result = await pwnedPassword(password, {
       fetch: () => {
         throw new Error("sensitive transport detail")
       },
@@ -197,12 +196,12 @@ export async function runContract() {
     assert(calls === 0, "cancelled lookup does not fetch")
   })
   test("cancellation reaches request", async () => {
-    const controller = new AbortController()
+    let controller = new AbortController()
     err(
       await pwnedPassword(password, {
         signal: controller.signal,
         fetch: async (_url, init) => {
-          assert(init?.signal, "combined signal provided")
+          assert(init?.signal != null, "combined signal provided")
           controller.abort()
           init.signal.throwIfAborted()
           return new Response()
@@ -216,7 +215,7 @@ export async function runContract() {
       await pwnedPassword(password, {
         timeoutMs: 10,
         fetch: (_url, init) => {
-          assert(init?.signal, "timeout signal provided")
+          assert(init?.signal != null, "timeout signal provided")
           return waitForAbort(init.signal)
         },
       }),
@@ -229,8 +228,8 @@ export async function runContract() {
         signal: new AbortController().signal,
         timeoutMs: 10,
         fetch: async (_url, init) => {
-          assert(init?.signal, "combined timeout signal provided")
-          const signal = init.signal
+          assert(init?.signal != null, "combined timeout signal provided")
+          let signal = init.signal
           return new Response(
             new ReadableStream({
               start(controller) {
@@ -252,7 +251,7 @@ export async function runContract() {
             signal: caller.signal,
             timeoutMs: 10,
             fetch: async (_url, init) => {
-              assert(init?.signal, "combined signal provided")
+              assert(init?.signal != null, "combined signal provided")
               let signal = init.signal
               let abort = async () => {
                 if (source === "caller")
@@ -278,7 +277,7 @@ export async function runContract() {
       await pwnedPassword(password, {
         timeoutMs: 10,
         fetch: async (_url, init) => {
-          assert(init?.signal, "timeout signal provided")
+          assert(init?.signal != null, "timeout signal provided")
           let signal = init.signal
           let result = new Response()
           result.text = async () => {
@@ -298,7 +297,7 @@ export async function runContract() {
         signal: caller.signal,
         timeoutMs: 10,
         fetch: async (_url, init) => {
-          assert(init?.signal, "combined signal provided")
+          assert(init?.signal != null, "combined signal provided")
           await waitForAbort(init.signal).catch(() => {})
           caller.abort()
           throw new DOMException("body aborted", "AbortError")
@@ -322,13 +321,13 @@ export async function runContract() {
     ok(await pwnedPassword(password), 42)
   })
 
-  const nativeFetch = globalThis.fetch
+  let nativeFetch = globalThis.fetch
   // Never allow an accidental external request from the shared contract.
   globalThis.fetch = () => {
     throw new Error("unexpected external request")
   }
   try {
-    for (const [name, run] of tests) {
+    for (let [name, run] of tests) {
       try {
         await run()
       } catch (error) {

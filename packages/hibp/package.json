@@ -2,20 +2,20 @@
   "name": "@mcansh/hibp",
   "version": "0.0.0",
   "description": "Private password breach checks using standard Web APIs across Node, Deno, Bun and Cloudflare Workers",
+  "license": "MIT",
+  "author": "Logan McAnsh <logan@mcan.sh> (https://mcan.sh/)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mcansh/packages.git",
     "directory": "packages/hibp"
   },
-  "author": "Logan McAnsh <logan@mcan.sh> (https://mcan.sh/)",
-  "license": "MIT",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
-  "scripts": {
-    "build": "tsdown",
-    "typecheck": "tsc --noEmit && tsc -p test/tsconfig.json",
-    "test": "vitest --project hibp",
-    "prepublishOnly": "pnpm run build"
-  },
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -27,13 +27,11 @@
     },
     "./package.json": "./package.json"
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
-  "engines": {
-    "node": ">=22.19"
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit && tsc -p test/tsconfig.json",
+    "test": "vitest --project hibp",
+    "prepublishOnly": "pnpm run build"
   },
   "dependencies": {
     "better-result": "^3.0.1"
@@ -47,5 +45,7 @@
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
-  "sideEffects": false
+  "engines": {
+    "node": ">=22.19"
+  }
 }

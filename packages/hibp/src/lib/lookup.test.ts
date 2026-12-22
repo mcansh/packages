@@ -15,11 +15,11 @@ afterEach(() => {
 
 describe("lookup", () => {
   it("sends only the hash prefix with padding and privacy options", async () => {
-    const fetch = vi
+    let fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValue(new Response(`${suffix}:42`))
 
-    const result = await lookup(password, { fetch })
+    let result = await lookup(password, { fetch })
     assertOk(result)
     expect(result.value).toBe(42)
     expect(fetch).toHaveBeenCalledExactlyOnceWith(
@@ -34,13 +34,13 @@ describe("lookup", () => {
   })
 
   it("uses global fetch and a five-second timeout by default", async () => {
-    const fetch = vi
+    let fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValue(new Response(`${suffix}:1`))
     vi.stubGlobal("fetch", fetch)
-    const timeout = vi.spyOn(AbortSignal, "timeout")
+    let timeout = vi.spyOn(AbortSignal, "timeout")
 
-    const result = await lookup(password, {})
+    let result = await lookup(password, {})
     assertOk(result)
     expect(result.value).toBe(1)
     expect(fetch).toHaveBeenCalledOnce()
@@ -48,12 +48,12 @@ describe("lookup", () => {
   })
 
   it("uses a custom timeout", async () => {
-    const timeout = vi.spyOn(AbortSignal, "timeout")
-    const fetch = vi
+    let timeout = vi.spyOn(AbortSignal, "timeout")
+    let fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValue(new Response(`${suffix}:1`))
 
-    const result = await lookup(password, { fetch, timeoutMs: 123 })
+    let result = await lookup(password, { fetch, timeoutMs: 123 })
     assertOk(result)
     expect(result.value).toBe(1)
     expect(timeout).toHaveBeenCalledExactlyOnceWith(123)
@@ -67,11 +67,11 @@ describe("lookup", () => {
     [`${suffix}:2\n${suffix}:42\n${suffix}:3`, 42],
     [`${suffix}:${Number.MAX_SAFE_INTEGER}`, Number.MAX_SAFE_INTEGER],
   ])("parses response %j as %i", async (body, count) => {
-    const fetch = vi
+    let fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValue(new Response(body))
 
-    const result = await lookup(password, { fetch })
+    let result = await lookup(password, { fetch })
     assertOk(result)
     expect(result.value).toBe(count)
   })
@@ -79,10 +79,11 @@ describe("lookup", () => {
   it.each([[null], [undefined], [123], [{}], [[]]])(
     "rejects non-string password %j before fetching",
     async (input) => {
-      const fetch = vi.fn<typeof globalThis.fetch>()
+      let fetch = vi.fn<typeof globalThis.fetch>()
 
       await expect(
-        lookup(input as unknown as string, { fetch }),
+        // @ts-expect-error -- runtime callers can pass a non-string password
+        lookup(input, { fetch }),
       ).rejects.toMatchObject({
         _tag: "HibpError",
         reason: "invalid-input",
@@ -96,9 +97,9 @@ describe("lookup", () => {
   it.each([0, -1, 1.5, NaN, Infinity, 2_147_483_648])(
     "rejects invalid timeout %s before fetching",
     async (timeoutMs) => {
-      const fetch = vi.fn<typeof globalThis.fetch>()
+      let fetch = vi.fn<typeof globalThis.fetch>()
 
-      const result = await lookup(password, { fetch, timeoutMs })
+      let result = await lookup(password, { fetch, timeoutMs })
       assertErr(result)
       expect(result.error).toBeInstanceOf(HibpError)
       expect(result.error).toMatchObject({
@@ -113,9 +114,9 @@ describe("lookup", () => {
   it.each([201, 302, 429, 500])(
     "rejects HTTP %i without reading the body",
     async (status) => {
-      const response = new Response(`${suffix}:42`, { status })
-      const text = vi.spyOn(response, "text")
-      const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response)
+      let response = new Response(`${suffix}:42`, { status })
+      let text = vi.spyOn(response, "text")
+      let fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response)
 
       await expect(lookup(password, { fetch })).rejects.toMatchObject({
         _tag: "HibpError",
@@ -142,11 +143,11 @@ describe("lookup", () => {
   ])(
     "rejects malformed response %j, including rows after a match",
     async (body) => {
-      const fetch = vi
+      let fetch = vi
         .fn<typeof globalThis.fetch>()
         .mockResolvedValue(new Response(body))
 
-      const result = lookup(password, { fetch })
+      let result = lookup(password, { fetch })
       await expect(result).rejects.toBeInstanceOf(HibpError)
       await expect(result).rejects.toMatchObject({
         reason: "invalid-response",
@@ -155,8 +156,8 @@ describe("lookup", () => {
   )
 
   it("rejects an already-aborted signal before fetching", async () => {
-    const reason = new Error("cancelled")
-    const fetch = vi.fn<typeof globalThis.fetch>()
+    let reason = new Error("cancelled")
+    let fetch = vi.fn<typeof globalThis.fetch>()
 
     await expect(
       lookup(password, { fetch, signal: AbortSignal.abort(reason) }),
@@ -165,9 +166,9 @@ describe("lookup", () => {
   })
 
   it("passes caller cancellation to the request signal", async () => {
-    const controller = new AbortController()
-    const reason = new Error("cancelled during request")
-    const fetch = vi
+    let controller = new AbortController()
+    let reason = new Error("cancelled during request")
+    let fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockImplementation(async (_url, init) => {
         controller.abort(reason)
@@ -181,14 +182,14 @@ describe("lookup", () => {
   })
 
   it("checks cancellation after reading the response body", async () => {
-    const controller = new AbortController()
-    const reason = new Error("cancelled during body read")
-    const response = new Response()
+    let controller = new AbortController()
+    let reason = new Error("cancelled during body read")
+    let response = new Response()
     vi.spyOn(response, "text").mockImplementation(async () => {
       controller.abort(reason)
       return `${suffix}:42`
     })
-    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response)
+    let fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response)
 
     await expect(
       lookup(password, { fetch, signal: controller.signal }),
@@ -199,15 +200,15 @@ describe("lookup", () => {
   })
 
   it("enforces the timeout through the response body read", async () => {
-    const controller = new AbortController()
-    const reason = new DOMException("timed out", "TimeoutError")
+    let controller = new AbortController()
+    let reason = new DOMException("timed out", "TimeoutError")
     vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal)
-    const response = new Response()
+    let response = new Response()
     vi.spyOn(response, "text").mockImplementation(async () => {
       controller.abort(reason)
       return `${suffix}:42`
     })
-    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response)
+    let fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response)
 
     await expect(
       lookup(password, {
@@ -267,17 +268,17 @@ describe("lookup", () => {
   )
 
   it("propagates transport failures", async () => {
-    const reason = new TypeError("network unavailable")
-    const fetch = vi.fn<typeof globalThis.fetch>().mockRejectedValue(reason)
+    let reason = new TypeError("network unavailable")
+    let fetch = vi.fn<typeof globalThis.fetch>().mockRejectedValue(reason)
 
     await expect(lookup(password, { fetch })).rejects.toBe(reason)
   })
 
   it("propagates response body failures", async () => {
-    const reason = new Error("body read failed")
-    const response = new Response()
+    let reason = new Error("body read failed")
+    let response = new Response()
     vi.spyOn(response, "text").mockRejectedValue(reason)
-    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response)
+    let fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response)
 
     await expect(lookup(password, { fetch })).rejects.toBe(reason)
   })
