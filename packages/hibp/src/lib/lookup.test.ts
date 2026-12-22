@@ -133,6 +133,26 @@ describe("lookup", () => {
     },
   )
 
+  it("returns the HTTP error when a cloned error body stays open", async () => {
+    let stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("busy"))
+      },
+    })
+    let response = new Response(stream, { status: 429 })
+    let held = response.clone()
+    let fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response)
+
+    await expect(
+      lookup(password, { fetch, timeoutMs: 50 }),
+    ).rejects.toMatchObject({
+      reason: "http",
+      status: 429,
+      message: "Pwned Passwords lookup failed (HTTP 429)",
+    })
+    await held.body?.cancel()
+  })
+
   it.each([
     "",
     "not a range response",

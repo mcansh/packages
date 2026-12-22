@@ -52,11 +52,10 @@ export async function lookup(
       },
     )
     if (response.status !== 200) {
-      try {
-        await response.body?.cancel()
-      } catch {
+      // A cloned body can leave cancel() pending until the other branch closes.
+      void response.body?.cancel().catch(() => {
         // The HTTP status is the lookup failure.
-      }
+      })
       throw new HibpError({
         reason: "http",
         status: response.status,
