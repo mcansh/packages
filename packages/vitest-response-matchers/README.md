@@ -87,13 +87,13 @@ expect(response).toHaveStrictStatusText()
 
 ### `toMatchResponse`
 
-Check if the response matches another response.
+Check status and status text. Pass a `Response` to also compare the full header set and body. JSON bodies use deep equality. A plain object compares `headers` and `body` only when those fields are present: listed headers may be a subset, and `body` is the text body (`null` when the body is absent). This asynchronous matcher must be awaited.
 
 ```typescript
 let response = new Response("Hello World!", { statusText: "OK" })
 
-expect(response).toMatchResponse(response)
-expect(response).toMatchResponse({ status: 200, statusText: "OK" })
+await expect(response).toMatchResponse(response)
+await expect(response).toMatchResponse({ status: 200, statusText: "OK" })
 ```
 
 ### `toHaveTextBody`
@@ -118,12 +118,14 @@ await expect(response).toHaveJsonBody({ foo: "bar" })
 
 ### `toThrowResponse`
 
-Check if a function throws a Response
+Check if a function throws a `Response`. Async functions are awaited. A `Response` expectation also compares the body, including JSON deep equality. A `ResponseInit` compares status and status text only. This asynchronous matcher must be awaited.
 
 ```typescript
 function throwResponse() {
   throw new Response("Hello World!")
 }
 
-expect(() => throwResponse()).toThrowResponse(new Response("Hello World!"))
+await expect(() => throwResponse()).toThrowResponse(
+  new Response("Hello World!"),
+)
 ```

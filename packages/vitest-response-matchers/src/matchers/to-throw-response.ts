@@ -1,4 +1,5 @@
-import type { MatcherResult } from "./matcher"
+import { readComparableBody } from "./body"
+import type { Matcher } from "./matcher"
 
 /**
  * @example
@@ -7,53 +8,74 @@ import type { MatcherResult } from "./matcher"
  * import "@mcansh/vitest-response-matchers"
  * import type {} from "@mcansh/vitest-response-matchers/client"
  *
- * it("throws a 404 response for a missing post", () => {
+ * it("throws a 404 response for a missing post", async () => {
  *   function loadPost() {
  *     throw new Response("Post missing", { status: 404 })
  *   }
  *
- *   expect(loadPost).toThrowResponse({ status: 404 })
+ *   await expect(loadPost).toThrowResponse({ status: 404 })
  * })
  * ```
  */
-export function toThrowResponse(
-  received: () => Response,
+export async function toThrowResponse(
+  this: ThisParameterType<Matcher>,
+  received: () => unknown,
   expected: Response | ResponseInit,
-): MatcherResult {
-  let error: unknown
+) {
+  let thrown: unknown = null
 
   try {
-    received()
-    return {
-      message: () => `Did not throw a Response`,
-      pass: false,
-      actual: null,
-      expected: `[Response]`,
-    }
-  } catch (e: unknown) {
-    error = e
+    await received()
+  } catch (error: unknown) {
+    thrown = error
   }
 
-  if (!(error instanceof Response)) {
+  if (!(thrown instanceof Response)) {
     return {
       message: () => `Did not throw a Response`,
       pass: false,
-      actual: error,
+      actual: thrown,
       expected: `[Response]`,
     }
   }
 
-  let expectedResponse =
-    expected instanceof Response ? expected : new Response(null, expected)
+  if (!(expected instanceof Response)) {
+    let expectedResponse = new Response(null, expected)
+    return {
+      message: () => `Expected to throw a Response`,
+      pass:
+        thrown.status === expectedResponse.status &&
+        thrown.statusText === expectedResponse.statusText,
+      actual: {
+        status: thrown.status,
+        statusText: thrown.statusText,
+      },
+      expected: {
+        status: expectedResponse.status,
+        statusText: expectedResponse.statusText,
+      },
+    }
+  }
+
+  let actualBody = await readComparableBody(thrown)
+  let expectedBody = await readComparableBody(expected)
 
   return {
     message: () => `Expected to throw a Response`,
     pass:
-      error instanceof Response &&
-      error.status === expectedResponse.status &&
-      error.statusText === expectedResponse.statusText,
-    actual: { status: error.status, statusText: error.statusText },
-    expected: { status: expected.status, statusText: expected.statusText },
+      thrown.status === expected.status &&
+      thrown.statusText === expected.statusText &&
+      this.equals(actualBody, expectedBody, this.customTesters),
+    actual: {
+      status: thrown.status,
+      statusText: thrown.statusText,
+      body: actualBody,
+    },
+    expected: {
+      status: expected.status,
+      statusText: expected.statusText,
+      body: expectedBody,
+    },
   }
 }
 
@@ -61,41 +83,65 @@ if (import.meta.vitest) {
   let { expect, it } = import.meta.vitest
   expect.extend({ toThrowResponse })
 
-  it("fails when the callback does not throw", () => {
-    expect(
+  it("fails when the callback does not throw", async () => {
+    await expect(
       toThrowResponse(() => new Response(), { status: 200 }),
-    ).toMatchObject({
+    ).resolves.toMatchObject({
       pass: false,
       actual: null,
     })
   })
 
-  it("should throw a Response with the expected status and statusText", () => {
+  it("should throw a Response with the expected status and statusText", async () => {
     let expected = new Response("Not Found", { status: 404 })
-    expect(() => {
+    await expect(() => {
       throw expected
     }).toThrowResponse(expected)
   })
 
-  it("should throw a Response with the expected status and statusText when using ResponseInit", () => {
+  it("should throw a Response with the expected status and statusText when using ResponseInit", async () => {
     let expected = { status: 404, statusText: "Not Found" }
-    expect(() => {
+    await expect(() => {
       throw new Response("Not Found", expected)
     }).toThrowResponse(expected)
   })
 
-  it.fails("fails when passing a non response", () => {
+  it.fails("fails when passing a non response", async () => {
     let received = { status: 200, statusText: "OK" }
     let expected = { status: 200, statusText: "OK" }
-    expect(() => {
+    await expect(() => {
       throw received
     }).toThrowResponse(expected)
   })
 
-  it.fails("should not throw a Response with different status or statusText", () => {
+  it.fails("should not throw a Response with different status or statusText", async () => {
     let expected = new Response("Not Found", { status: 404 })
-    expect(() => {
+    await expect(() => {
       throw new Response("Internal Server Error", { status: 500 })
     }).toThrowResponse(expected)
+  })
+
+  it("rejects a thrown response with a different body", async () => {
+    await expect(
+      expect(() => {
+        throw new Response("nope", { status: 404, statusText: "Not Found" })
+      }).toThrowResponse(
+        new Response("Not Found", { status: 404, statusText: "Not Found" }),
+      ),
+    ).rejects.toThrow()
+  })
+
+  it("awaits an async function and compares json bodies", async () => {
+    await expect(async () => {
+      throw Response.json(
+        { b: 2, a: 1 },
+        { status: 422, statusText: "Unprocessable" },
+      )
+    }).toThrowResponse(
+      Response.json(
+        { a: 1, b: 2 },
+        { status: 422, statusText: "Unprocessable" },
+      ),
+    )
   })
 }

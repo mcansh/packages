@@ -11,8 +11,17 @@ declare namespace matchers {
     toHaveStatusText(statusText?: string): R
     toHaveStrictStatusText(): R
     toHaveTextBody(expected: string | null): Promise<void>
-    toMatchResponse(expected: { status: number; statusText: string }): R
-    toThrowResponse(expected: Response | ResponseInit): R
+    toMatchResponse(
+      expected:
+        | Response
+        | {
+            status: number
+            statusText: string
+            headers?: HeadersInit
+            body?: string | null
+          },
+    ): Promise<void>
+    toThrowResponse(expected: Response | ResponseInit): Promise<void>
   }
 }
 

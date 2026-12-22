@@ -1,4 +1,5 @@
-import type { MatcherResult } from "./matcher"
+import { readComparableBody } from "./body"
+import type { Matcher } from "./matcher"
 
 /**
  * @example
@@ -7,39 +8,137 @@ import type { MatcherResult } from "./matcher"
  * import "@mcansh/vitest-response-matchers"
  * import type {} from "@mcansh/vitest-response-matchers/client"
  *
- * it("matches both the status code and status text", () => {
+ * it("matches both the status code and status text", async () => {
  *   let response = new Response(null, { status: 200, statusText: "OK" })
- *   expect(response).toMatchResponse({ status: 200, statusText: "OK" })
+ *   await expect(response).toMatchResponse({ status: 200, statusText: "OK" })
  * })
  * ```
  */
-export function toMatchResponse(
+type ResponseFields = {
+  status: number
+  statusText: string
+  headers?: HeadersInit
+  body?: string | null
+}
+
+function isResponse(value: Response | ResponseFields): value is Response {
+  return value instanceof Response
+}
+
+function headerNames(headers: Headers): Array<string> {
+  return [...new Set([...headers.keys()].map((name) => name.toLowerCase()))]
+}
+
+function headerValue(
+  headers: Headers,
+  name: string,
+): string | Array<string> | null {
+  if (name === "set-cookie") {
+    return headers.getSetCookie().slice().sort()
+  }
+  return headers.get(name)
+}
+
+function sameHeaderValue(
+  actual: string | Array<string> | null,
+  expected: string | Array<string> | null,
+): boolean {
+  if (Array.isArray(actual) || Array.isArray(expected)) {
+    if (!Array.isArray(actual) || !Array.isArray(expected)) return false
+    return (
+      actual.length === expected.length &&
+      actual.every((value, index) => value === expected[index])
+    )
+  }
+  return actual === expected
+}
+
+function headersMatch(
+  actual: Headers,
+  expected: Headers,
+  exact: boolean,
+): boolean {
+  let names = exact
+    ? new Set([...headerNames(actual), ...headerNames(expected)])
+    : new Set(headerNames(expected))
+
+  for (let name of names) {
+    if (
+      !sameHeaderValue(headerValue(actual, name), headerValue(expected, name))
+    ) {
+      return false
+    }
+  }
+  return true
+}
+
+function headerRecord(
+  headers: Headers,
+): Record<string, string | Array<string>> {
+  let record: Record<string, string | Array<string>> = {}
+  for (let name of headerNames(headers)) {
+    let value = headerValue(headers, name)
+    if (value !== null) record[name] = value
+  }
+  return record
+}
+
+export async function toMatchResponse(
+  this: ThisParameterType<Matcher>,
   received: Response,
-  expected: { status: number; statusText: string },
-): MatcherResult {
+  expected: Response | ResponseFields,
+) {
   if (!(received instanceof Response)) {
     return {
-      message: () => `Expected a Response`,
-      actual: received,
+      message: () => `Expected a Response, but received ${typeof received}`,
       pass: false,
     }
   }
 
+  let compareHeaders = isResponse(expected) || expected.headers !== undefined
+  let compareBody = isResponse(expected) || Object.hasOwn(expected, "body")
+  let expectedHeaders = isResponse(expected)
+    ? expected.headers
+    : new Headers(expected.headers)
+  let actualBody = compareBody
+    ? isResponse(expected)
+      ? await readComparableBody(received)
+      : received.body === null
+        ? null
+        : await received.clone().text()
+    : undefined
+  let expectedBody = compareBody
+    ? isResponse(expected)
+      ? await readComparableBody(expected)
+      : expected.body
+    : undefined
+  let headersPass =
+    !compareHeaders ||
+    headersMatch(received.headers, expectedHeaders, isResponse(expected))
+  let bodyPass =
+    !compareBody || this.equals(actualBody, expectedBody, this.customTesters)
+  let pass =
+    received.status === expected.status &&
+    received.statusText === expected.statusText &&
+    headersPass &&
+    bodyPass
+
   return {
     message() {
-      return `Expected response to have (status: ${expected.status}, statusText: "${expected.statusText}"), but received (status: ${received.status}, statusText: "${received.statusText}")`
+      return `Expected response to match status ${expected.status} and status text "${expected.statusText}"`
     },
-    pass:
-      received instanceof Response &&
-      received.status === expected.status &&
-      received.statusText === expected.statusText,
+    pass,
     actual: {
       status: received.status,
       statusText: received.statusText,
+      ...(compareHeaders ? { headers: headerRecord(received.headers) } : {}),
+      ...(compareBody ? { body: actualBody } : {}),
     },
     expected: {
       status: expected.status,
       statusText: expected.statusText,
+      ...(compareHeaders ? { headers: headerRecord(expectedHeaders) } : {}),
+      ...(compareBody ? { body: expectedBody } : {}),
     },
   }
 }
@@ -49,21 +148,72 @@ if (import.meta.vitest) {
 
   expect.extend({ toMatchResponse })
 
-  it("should match the response status and statusText", () => {
+  it("should match the response status and statusText", async () => {
     let received = new Response(null, { status: 200, statusText: "OK" })
     let expected = { status: 200, statusText: "OK" }
-    expect(received).toMatchResponse(expected)
+    await expect(received).toMatchResponse(expected)
   })
 
-  it.fails("fails when passing a non response", () => {
+  it.fails("fails when passing a non response", async () => {
     let received = { status: 200, statusText: "OK" }
     let expected = { status: 200, statusText: "OK" }
-    expect(received).toMatchResponse(expected)
+    await expect(received).toMatchResponse(expected)
   })
 
-  it.fails("fails when passing no match", () => {
+  it.fails("fails when passing no match", async () => {
     let received = new Response(null, { status: 200, statusText: "OK" })
     let expected = { status: 404, statusText: "Not Found" }
-    expect(received).toMatchResponse(expected)
+    await expect(received).toMatchResponse(expected)
+  })
+
+  it("rejects a response with a different body", async () => {
+    await expect(
+      expect(
+        new Response("hello", { status: 200, statusText: "OK" }),
+      ).toMatchResponse(
+        new Response("goodbye", { status: 200, statusText: "OK" }),
+      ),
+    ).rejects.toThrow()
+  })
+
+  it("rejects a response with a different header", async () => {
+    await expect(
+      expect(
+        new Response(null, {
+          status: 200,
+          statusText: "OK",
+          headers: { "x-request-id": "abc" },
+        }),
+      ).toMatchResponse(
+        new Response(null, {
+          status: 200,
+          statusText: "OK",
+          headers: { "x-request-id": "xyz" },
+        }),
+      ),
+    ).rejects.toThrow()
+  })
+
+  it("matches json bodies regardless of key order", async () => {
+    await expect(
+      Response.json({ b: 2, a: 1 }, { status: 200, statusText: "OK" }),
+    ).toMatchResponse(
+      Response.json({ a: 1, b: 2 }, { status: 200, statusText: "OK" }),
+    )
+  })
+
+  it("matches an explicit text body and listed headers", async () => {
+    await expect(
+      new Response("hello", {
+        status: 201,
+        statusText: "Created",
+        headers: { "x-request-id": "abc" },
+      }),
+    ).toMatchResponse({
+      status: 201,
+      statusText: "Created",
+      headers: { "x-request-id": "abc" },
+      body: "hello",
+    })
   })
 }
