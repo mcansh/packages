@@ -222,14 +222,19 @@ it.each([
         { filePath: first, contents: "a" },
         { filePath: second, contents: "b" },
       );
-      expect(await Fsp.readdir(tmp.directory, { recursive: true })).toEqual(
-        expect.arrayContaining([first, second]),
+      expect(await Fsp.readFile(Path.join(tmp.directory, first), "utf8")).toBe(
+        "a",
+      );
+      expect(await Fsp.readFile(Path.join(tmp.directory, second), "utf8")).toBe(
+        "b",
       );
     } catch (error) {
       let namesAnInput =
         error instanceof TypeError &&
-        (error.message === `Duplicate temporary file path: ${first}` ||
-          error.message === `Duplicate temporary file path: ${second}`);
+        (error.message ===
+          `Duplicate temporary file path: ${Path.normalize(first)}` ||
+          error.message ===
+            `Duplicate temporary file path: ${Path.normalize(second)}`);
       if (!namesAnInput) throw error;
       expect(await Fsp.readdir(parent.directory)).toEqual(["keep"]);
     }
