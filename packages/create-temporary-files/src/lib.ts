@@ -7,11 +7,13 @@ export type TemporaryFile = {
   contents: string
 }
 
+/** @inline */
 type Options = {
   parentDirectory?: string
   prefix?: string
 }
 
+/** @inline */
 type Files = [TemporaryFile, ...TemporaryFile[]]
 
 export async function createTemporaryFiles(
