@@ -11,9 +11,9 @@ import {
 
 import appStylesHref from "./styles/app.css"
 
-export const links: LinksFunction = () => {
-  return [{ rel: "stylesheet", href: appStylesHref }]
-}
+export const links: LinksFunction = () => [
+  { rel: "stylesheet", href: appStylesHref },
+]
 
 export default function App() {
   let nonce = useNonce()

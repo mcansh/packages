@@ -1,4 +1,4 @@
-import { Welcome } from "../welcome/welcome"
+import { Welcome } from "../welcome/welcome.js"
 
 export function meta() {
   return [

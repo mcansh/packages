@@ -27,15 +27,14 @@ export default function handleRequest(
   remixContext: EntryContext,
   // This is ignored so we can keep it in the template for visibility.  Feel
   // free to delete this parameter in your app if you're not using it!
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _loadContext: AppLoadContext,
 ) {
-  const callback = isbot(request.headers.get("user-agent"))
+  let callback = isbot(request.headers.get("User-Agent"))
     ? "onAllReady"
     : "onShellReady"
 
-  const nonce = createNonce()
-  const secureHeaders = createSecureHeaders({
+  let nonce = createNonce()
+  let secureHeaders = createSecureHeaders({
     "Content-Security-Policy": {
       "upgrade-insecure-requests": process.env.NODE_ENV === "production",
       "default-src": ["'self'"],
@@ -68,7 +67,7 @@ export default function handleRequest(
 
   return new Promise((resolve, reject) => {
     let shellRendered = false
-    const { pipe, abort } = renderToPipeableStream(
+    let { pipe, abort } = renderToPipeableStream(
       <NonceProvider nonce={nonce}>
         <RemixServer
           context={remixContext}
@@ -80,8 +79,8 @@ export default function handleRequest(
         nonce,
         [callback]() {
           shellRendered = true
-          const body = new PassThrough()
-          const stream = createReadableStreamFromReadable(body)
+          let body = new PassThrough()
+          let stream = createReadableStreamFromReadable(body)
 
           responseHeaders.set("Content-Type", "text/html")
 
@@ -94,10 +93,10 @@ export default function handleRequest(
 
           pipe(body)
         },
-        onShellError(error: unknown) {
+        onShellError(error) {
           reject(error)
         },
-        onError(error: unknown) {
+        onError(error) {
           responseStatusCode = 500
           // Log streaming rendering errors from inside the shell.  Don't log
           // errors encountered during initial shell rendering since they'll

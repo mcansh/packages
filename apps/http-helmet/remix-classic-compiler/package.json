@@ -7,7 +7,6 @@
     "build": "remix build",
     "dev": "remix dev",
     "start": "remix-serve ./build/index.js",
-    "lint": "oxlint",
     "typecheck": "tsc -b"
   },
   "dependencies": {
@@ -21,11 +20,9 @@
   },
   "devDependencies": {
     "@remix-run/dev": "^2.17.5",
-    "@remix-run/eslint-config": "^2.17.5",
     "@types/node": "catalog:",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "oxlint": "^1.98.0",
     "typescript": "^7.0.2",
     "wrangler": "4.173.1"
   },

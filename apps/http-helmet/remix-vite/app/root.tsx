@@ -1,5 +1,5 @@
 import { useNonce } from "@mcansh/http-helmet/react"
-import { LinksFunction } from "@remix-run/node"
+import type { LinksFunction } from "@remix-run/node"
 import {
   Links,
   Meta,
@@ -10,12 +10,10 @@ import {
 
 import rootStyleHref from "./root.css?url"
 
-export let links: LinksFunction = () => {
-  return [
-    { rel: "stylesheet", href: rootStyleHref },
-    { rel: "preload", as: "style", href: rootStyleHref },
-  ]
-}
+export const links: LinksFunction = () => [
+  { rel: "stylesheet", href: rootStyleHref },
+  { rel: "preload", as: "style", href: rootStyleHref },
+]
 
 export function Layout({ children }: { children: React.ReactNode }) {
   let nonce = useNonce()
