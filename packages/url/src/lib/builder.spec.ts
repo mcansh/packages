@@ -70,6 +70,36 @@ describe("UrlBuilder", () => {
     expect(url).toBe("https://example.com:8080/");
   });
 
+  it("keeps a password entered after the port", () => {
+    const url = new UrlBuilder()
+      .protocol("https")
+      .domain("example.com")
+      .port(8080)
+      .password("secret")
+      .build();
+    expect(url).toBe("https://:secret@example.com:8080/");
+  });
+
+  it("keeps username, password, and port in any order", () => {
+    const url = new UrlBuilder()
+      .protocol("https")
+      .password("secret")
+      .domain("example.com")
+      .username("user")
+      .port(8080)
+      .build();
+    expect(url).toBe("https://user:secret@example.com:8080/");
+  });
+
+  it("encodes a path the same way in build and toURL", () => {
+    const builder = new UrlBuilder()
+      .protocol("https")
+      .domain("example.com")
+      .path("a b");
+    expect(builder.build()).toBe(builder.toURL().href);
+    expect(builder.build()).toBe("https://example.com/a%20b");
+  });
+
   it("should return the correct href", () => {
     const builder = new UrlBuilder();
     builder.protocol("https").domain("example.com").path("/test");

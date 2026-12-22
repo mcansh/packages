@@ -74,6 +74,42 @@ it("static url with valid, and undefined/null values", () => {
   expect(actual).toBe("https://site.com/path?q=my+search");
 });
 
+it("keeps zero, false, and empty string interpolations", () => {
+  let count = 0;
+  let enabled = false;
+  let q = "";
+  expect(urlString`https://site.com/path?count=${count}`).toBe(
+    "https://site.com/path?count=0",
+  );
+  expect(urlString`https://site.com/${enabled}/x`).toBe(
+    "https://site.com/false/x",
+  );
+  expect(urlString`https://site.com/path?q=${q}`).toBe(
+    "https://site.com/path?q=",
+  );
+});
+
+it("keeps an empty value for an interpolated query key", () => {
+  expect(urlString`https://site.com/?${"q"}=${""}`).toBe(
+    "https://site.com/?q=",
+  );
+});
+
+it("keeps the last retained value for a repeated query key", () => {
+  expect(
+    urlString`https://site.com/?q=${""}&&${"\t"}&q=value&%71=${null}&q&q=`,
+  ).toBe("https://site.com/?q=value");
+  expect(urlString`https://site.com/?q=value&q=${""}&q=${undefined}`).toBe(
+    "https://site.com/?q=",
+  );
+});
+
+it("keeps empty query values with malformed percent escapes in the key", () => {
+  expect(urlString`https://site.com/?%=${""}&%FF=${""}`).toBe(
+    "https://site.com/?%25=&%EF%BF%BD=",
+  );
+});
+
 it.each([
   {
     filter: undefined,

@@ -28,11 +28,13 @@ export function url(
   }
 
   let result = "";
+  let emptyInterpolations = new Set<number>();
 
-  // build url
   strings.raw.forEach((string, index) => {
+    result += string;
     let value = values[index];
-    result += value ? string + value : string;
+    if (value === "") emptyInterpolations.add(result.length);
+    if (value != null) result += value;
   });
 
   // validate url
@@ -41,13 +43,43 @@ export function url(
   }
 
   let url = new URL(result);
+  if (!url.search) {
+    url.search = "";
+    return url;
+  }
+
   let searchParams = new URLSearchParams();
 
-  // loop over search params and add only if there is a value
-  for (let [key, value] of url.searchParams.entries()) {
-    if (value && !["null", "undefined"].includes(value)) {
-      searchParams.set(key, value);
+  let queryStart = result.indexOf("?") + 1;
+  let fragmentStart = result.indexOf("#", queryStart);
+  let rawFields = result
+    .slice(queryStart, fragmentStart === -1 ? undefined : fragmentStart)
+    .split("&");
+  let fields = url.search.slice(1).split("&");
+  let entries = url.searchParams.entries();
+  let offset = queryStart;
+
+  // URL preserves `&` boundaries, while URLSearchParams skips empty fields.
+  for (let [index, rawField] of rawFields.entries()) {
+    let fieldStart = offset;
+    offset += rawField.length + 1;
+    if (!fields[index]) continue;
+
+    let entry = entries.next();
+    if (entry.done) break;
+    let [key, value] = entry.value;
+    if (value === "null" || value === "undefined") continue;
+    if (value === "") {
+      let separator = rawField.indexOf("=");
+      if (separator === -1) continue;
+
+      let position = fieldStart + separator + 1;
+      while (position < offset && !emptyInterpolations.has(position)) {
+        position++;
+      }
+      if (position === offset) continue;
     }
+    searchParams.set(key, value);
   }
 
   url.search = searchParams.toString();
