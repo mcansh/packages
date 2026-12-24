@@ -6,6 +6,10 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "packages",
   "compatibility_date": "2025-06-13",
+  "build": {
+    "command": "pnpm run docs:build",
+    "watch_dir": ["scripts/docs", "packages", "typedoc.json"],
+  },
   "assets": {
     "directory": "./public/dev",
   },

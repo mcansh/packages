@@ -1,0 +1,67 @@
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
+import { dirname, join } from "node:path"
+
+import MarkdownIt from "markdown-it"
+
+import config from "../../typedoc.json" with { type: "json" }
+import { layout } from "./layout.js"
+
+const pages = JSON.parse(readFileSync("build/docs/pages.json", "utf8"))
+const urls = new Map(pages.map((page) => [page.file, page.url]))
+const reference = "build/docs/reference"
+const output = "public/dev"
+const markdown = new MarkdownIt({ linkify: true })
+
+markdown.core.ruler.after("inline", "preserve-typedoc-urls", (state) => {
+  for (let block of state.tokens) {
+    for (let token of block.children ?? []) {
+      if (token.type !== "link_open" && token.type !== "image") continue
+      let attr = token.type === "image" ? "src" : "href"
+      let href = token.attrGet(attr)
+      if (/^(?:[a-z]+:|\/|#)/i.test(href)) continue
+      let target = new URL(href, new URL(state.env.file, config.hostedBaseUrl))
+      let path = decodeURIComponent(target.pathname.slice(1))
+      let url = urls.get(path)
+      if (
+        !url &&
+        !(path.startsWith("_media/") && existsSync(join(reference, path)))
+      )
+        throw new Error(`Broken link in ${state.env.file}: ${href}`)
+      token.attrSet(
+        attr,
+        (url ?? target.pathname) + target.search + target.hash,
+      )
+    }
+  }
+})
+
+rmSync(output, { recursive: true, force: true })
+mkdirSync(output, { recursive: true })
+copyFileSync("build/docs/api.json", join(output, "api.json"))
+copyFileSync("scripts/docs/style.css", join(output, "style.css"))
+if (existsSync(join(reference, "_media")))
+  cpSync(join(reference, "_media"), join(output, "_media"), { recursive: true })
+for (let page of pages) {
+  let source = readFileSync(join(reference, page.file), "utf8")
+  let html = markdown.render(source, page)
+  let file = join(output, page.url)
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, layout(page, pages, html))
+}
+copyFileSync(join(output, "index.html"), join(output, "modules.html"))
+const entries = pages.map(
+  (page) =>
+    `<url><loc>${new URL(page.kind === "Home" ? "/" : page.url, config.hostedBaseUrl)}</loc></url>`,
+)
+writeFileSync(
+  join(output, "sitemap.xml"),
+  `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`,
+)

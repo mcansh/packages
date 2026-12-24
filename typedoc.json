@@ -1,11 +1,10 @@
 {
   "$schema": "https://typedoc.org/schema.json",
-  "readme": "./README.md",
+  "readme": "none",
   "name": "Packages",
   "entryPoints": ["packages/*"],
   "entryPointStrategy": "packages",
   "includeVersion": true,
-  "json": "./public/dev/api.json",
-  "out": "./public/dev",
+  "json": "./build/docs/api.json",
   "hostedBaseUrl": "https://packages.mcan.sh/"
 }

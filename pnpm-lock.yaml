@@ -269,6 +269,9 @@ importers:
       junit:
         specifier: ^1.4.9
         version: 1.4.9
+      markdown-it:
+        specifier: 14.3.4
+        version: 14.3.4
       oxfmt:
         specifier: 'catalog:'
         version: 0.84.0
@@ -290,6 +293,9 @@ importers:
       typedoc:
         specifier: ^0.28.20
         version: 0.28.20(typescript@5.6.1-rc)
+      typedoc-plugin-markdown:
+        specifier: ^4.14.1
+        version: 4.14.1(typedoc@0.28.20(typescript@5.6.1-rc))
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -5375,6 +5381,12 @@ packages:
   type-is@2.1.0:
     resolution: {integrity: sha512-faYHw0anBbc/kWF3zFTEnxSFOAGUX9GFbOBthvDdLsIlEoWOFOtS0zgCiQYwIskL9iGXZL3kAXD8OoZ4GmMATA==}
     engines: {node: '>= 18'}
+
+  typedoc-plugin-markdown@4.14.1:
+    resolution: {integrity: sha512-24XX0oqyBsjBIBNoSH4wbgQkouci/CmgmO1ZBSaVkrcflqXFL2PQ5zFOpkz+Ewow5xQ3q2You+wrcmilNepRKg==}
+    engines: {node: '>= 18'}
+    peerDependencies:
+      typedoc: 0.28.x
 
   typedoc@0.28.20:
     resolution: {integrity: sha512-uSKqkh8Cr48vllnEy+jdaAgOeR6Y+QCBW7usgUsKj7gJEfR7stw9U/fE49LBnj2tPRKPY0c0EBJSWe9Appmplg==}
@@ -10785,6 +10797,10 @@ snapshots:
       content-type: 2.1.0
       media-typer: 1.1.1
       mime-types: 3.0.2
+
+  typedoc-plugin-markdown@4.14.1(typedoc@0.28.20(typescript@5.6.1-rc)):
+    dependencies:
+      typedoc: 0.28.20(typescript@5.6.1-rc)
 
   typedoc@0.28.20(typescript@5.6.1-rc):
     dependencies:
