@@ -14,7 +14,7 @@
     "@remix-run/node": "2.17.5",
     "@remix-run/react": "2.17.5",
     "@remix-run/serve": "2.17.5",
-    "isbot": "^5.2.5",
+    "isbot": "^5.2.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -23,10 +23,10 @@
     "@types/node": "catalog:",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vite-tsconfig-paths": "^6.1.1",
-    "wrangler": "4.173.1"
+    "wrangler": "4.177.0"
   },
   "engines": {
     "node": ">=22.19"
