@@ -16,7 +16,9 @@ type ThrownValue = Response | string | number | boolean | null | object
  *     throw new Response("Post missing", { status: 404 })
  *   }
  *
- *   await expect(loadPost).toThrowResponse({ status: 404 })
+ *   await expect(loadPost).toThrowResponse(
+ *     new Response("Post missing", { status: 404 }),
+ *   )
  * })
  * ```
  */

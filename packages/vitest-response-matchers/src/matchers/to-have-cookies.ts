@@ -21,6 +21,8 @@ import type { MatcherResult } from "./matcher.ts"
  *     headers: { "Set-Cookie": "sessionId=abc123; Path=/" },
  *   })
  *   expect(response).toHaveCookies(["sessionId=abc123; Path=/"])
+ *   expect(response).toHaveCookies([{ name: "sessionId", value: "abc123" }])
+ *   expect(response).toHaveCookies([{ name: "sessionId" }], { strict: true })
  * })
  * ```
  */

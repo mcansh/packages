@@ -101,8 +101,17 @@ function matchDetails(
  * import type {} from "@mcansh/vitest-response-matchers/client"
  *
  * it("matches both the status code and status text", async () => {
- *   let response = new Response(null, { status: 200, statusText: "OK" })
- *   await expect(response).toMatchResponse({ status: 200, statusText: "OK" })
+ *   let response = new Response("Hello", {
+ *     status: 200,
+ *     statusText: "OK",
+ *     headers: { "Content-Type": "text/plain" },
+ *   })
+ *   await expect(response).toMatchResponse({
+ *     status: 200,
+ *     statusText: "OK",
+ *     headers: { "Content-Type": "text/plain" },
+ *     body: "Hello",
+ *   })
  * })
  * ```
  */
