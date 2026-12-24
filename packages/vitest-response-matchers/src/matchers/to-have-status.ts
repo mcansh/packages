@@ -1,5 +1,18 @@
 import type { MatcherResult } from "./matcher"
 
+/**
+ * @example
+ * ```ts
+ * import { expect, it } from "vitest"
+ * import "@mcansh/vitest-response-matchers"
+ * import type {} from "@mcansh/vitest-response-matchers/client"
+ *
+ * it("returns 201 after creating a post", () => {
+ *   let response = new Response(null, { status: 201 })
+ *   expect(response).toHaveStatus(201)
+ * })
+ * ```
+ */
 export function toHaveStatus(
   response: Response,
   status?: number,

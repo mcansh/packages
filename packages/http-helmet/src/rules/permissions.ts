@@ -39,12 +39,30 @@ type KnownPermissions = LiteralUnion<
   string
 >
 
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type PermissionsPolicy } from "@mcansh/http-helmet"
+ *
+ * let features: PermissionsPolicy = { camera: [], fullscreen: ["self"] }
+ * createSecureHeaders({ "Permissions-Policy": features })
+ * ```
+ */
 export type PermissionsPolicy = {
   [key in KnownPermissions]?: Array<string>
 }
 
 const reservedPermissionKeywords = new Set(["self", "*"])
 
+/**
+ * @example
+ * ```ts
+ * import { createPermissionsPolicy } from "@mcansh/http-helmet"
+ *
+ * createPermissionsPolicy({ camera: [], geolocation: ["self"] })
+ * // "camera=(), geolocation=(self)"
+ * ```
+ */
 export function createPermissionsPolicy(features: PermissionsPolicy): string {
   return Object.entries(features)
     .map(([key, featureValues]) => {

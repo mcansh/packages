@@ -2,6 +2,21 @@ import { SetCookie } from "@mjackson/headers"
 
 import type { MatcherResult } from "./matcher"
 
+/**
+ * @example
+ * ```ts
+ * import { expect, it } from "vitest"
+ * import "@mcansh/vitest-response-matchers"
+ * import type {} from "@mcansh/vitest-response-matchers/client"
+ *
+ * it("sets the session cookie", () => {
+ *   let response = new Response(null, {
+ *     headers: { "Set-Cookie": "sessionId=abc123; Path=/" },
+ *   })
+ *   expect(response).toHaveCookies(["sessionId=abc123; Path=/"])
+ * })
+ * ```
+ */
 export function toHaveCookies(
   response: Response | ResponseInit,
   cookies: Array<string>,

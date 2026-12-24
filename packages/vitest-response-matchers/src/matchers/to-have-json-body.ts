@@ -1,5 +1,18 @@
 import type { JsonValue } from "./matcher"
 
+/**
+ * @example
+ * ```ts
+ * import { expect, it } from "vitest"
+ * import "@mcansh/vitest-response-matchers"
+ * import type {} from "@mcansh/vitest-response-matchers/client"
+ *
+ * it("returns a JSON greeting", async () => {
+ *   let response = Response.json({ message: "Hello, world!" })
+ *   await expect(response).toHaveJsonBody({ message: "Hello, world!" })
+ * })
+ * ```
+ */
 export async function toHaveJsonBody(response: Response, expected: JsonValue) {
   if (!(response instanceof Response)) {
     return {

@@ -1,3 +1,16 @@
+/**
+ * @example
+ * ```ts
+ * import { expect, it } from "vitest"
+ * import "@mcansh/vitest-response-matchers"
+ * import type {} from "@mcansh/vitest-response-matchers/client"
+ *
+ * it("returns a plain text greeting", async () => {
+ *   let response = new Response("Hello, world!")
+ *   await expect(response).toHaveTextBody("Hello, world!")
+ * })
+ * ```
+ */
 export async function toHaveTextBody(
   response: Response,
   expected: string | null,
