@@ -155,20 +155,58 @@ function isEffectivelyEmptyInterface(
 	);
 }
 
-function resolvedSubstitutionArgument(
+function substituteType(
 	type: ESTree.TSType,
-	base: TypeAliasEnvironment,
+	substitutions: TypeAliasEnvironment,
 	resolving: ReadonlySet<string> = new Set(),
 ): ESTree.TSType {
-	const unwrapped = unwrapTransparentType(type);
-	if (unwrapped.type !== "TSTypeReference") return type;
-	const name = typeReferenceName(unwrapped);
-	if (name === null || resolving.has(name)) return type;
-	const substitution = base.get(name);
-	if (substitution === undefined) return type;
-	const nextResolving = new Set(resolving);
-	nextResolving.add(name);
-	return resolvedSubstitutionArgument(substitution, base, nextResolving);
+	switch (type.type) {
+		case "TSParenthesizedType":
+		case "TSTypeOperator":
+			return {
+				...type,
+				typeAnnotation: substituteType(type.typeAnnotation, substitutions, resolving),
+			};
+		case "TSUnionType":
+		case "TSIntersectionType":
+			return {
+				...type,
+				types: type.types.map((member) => substituteType(member, substitutions, resolving)),
+			};
+		case "TSArrayType":
+			return {
+				...type,
+				elementType: substituteType(type.elementType, substitutions, resolving),
+			};
+		case "TSTypeReference": {
+			const name = typeReferenceName(type);
+			const typeArguments = type.typeArguments?.params ?? [];
+			if (
+				name !== null &&
+				typeArguments.length === 0 &&
+				substitutions.has(name) &&
+				!resolving.has(name)
+			) {
+				const substitution = substitutions.get(name);
+				if (substitution === undefined) return type;
+				const nextResolving = new Set(resolving);
+				nextResolving.add(name);
+				return substituteType(substitution, substitutions, nextResolving);
+			}
+			if (type.typeArguments === null || type.typeArguments === undefined) return type;
+			return {
+				...type,
+				typeArguments: {
+					...type.typeArguments,
+					params: type.typeArguments.params.map((argument) =>
+						substituteType(argument, substitutions, resolving),
+					),
+				},
+			};
+		}
+		default:
+			return type;
+	}
 }
 
 function aliasSubstitution(
@@ -182,7 +220,8 @@ function aliasSubstitution(
 	for (const [index, parameter] of parameters.entries()) {
 		const argument = arguments_[index] ?? parameter.default;
 		if (argument === null || argument === undefined) return null;
-		next.set(parameter.name.name, resolvedSubstitutionArgument(argument, next));
+		const scope = index < arguments_.length ? base : next;
+		next.set(parameter.name.name, substituteType(argument, scope));
 	}
 	return next;
 }
@@ -226,9 +265,15 @@ function unsafeDirectValue(
 	}
 	const substitution = substitutions.get(name);
 	if (substitution !== undefined) {
-		return isUnappliedReferenceTo(substitution, name)
-			? null
-			: unsafeDirectValue(substitution, environment, substitutions, resolvingAliases);
+		if (isUnappliedReferenceTo(substitution, name)) return null;
+		const nextSubstitutions = new Map(substitutions);
+		nextSubstitutions.delete(name);
+		return unsafeDirectValue(
+			substitution,
+			environment,
+			nextSubstitutions,
+			resolvingAliases,
+		);
 	}
 	const interfaceDeclarations = environment.interfaces.get(name);
 	if (interfaceDeclarations !== undefined) {
@@ -271,9 +316,15 @@ function dictionaryValueTypes(
 
 	const substitution = substitutions.get(name);
 	if (substitution !== undefined) {
-		return isUnappliedReferenceTo(substitution, name)
-			? []
-			: dictionaryValueTypes(substitution, environment, substitutions, resolvingAliases);
+		if (isUnappliedReferenceTo(substitution, name)) return [];
+		const nextSubstitutions = new Map(substitutions);
+		nextSubstitutions.delete(name);
+		return dictionaryValueTypes(
+			substitution,
+			environment,
+			nextSubstitutions,
+			resolvingAliases,
+		);
 	}
 
 	if (TRANSPARENT_WRAPPERS.has(name) && isBuiltIn(name, environment)) {
@@ -403,7 +454,9 @@ function isBroadMappedKey(
 	if (name === null) return false;
 	const substitution = substitutions.get(name);
 	if (substitution !== undefined && !isUnappliedReferenceTo(substitution, name)) {
-		return isBroadMappedKey(substitution, environment, substitutions);
+		const nextSubstitutions = new Map(substitutions);
+		nextSubstitutions.delete(name);
+		return isBroadMappedKey(substitution, environment, nextSubstitutions);
 	}
 	return name === "PropertyKey" && isBuiltIn(name, environment);
 }
@@ -432,14 +485,15 @@ function classifyAliasBroadTarget(
 	if (name === null) return null;
 	const substitution = substitutions.get(name);
 	if (substitution !== undefined) {
-		return isUnappliedReferenceTo(substitution, name)
-			? null
-			: classifyAliasBroadTarget(
-					substitution,
-					environment,
-					substitutions,
-					resolvingAliases,
-				);
+		if (isUnappliedReferenceTo(substitution, name)) return null;
+		const nextSubstitutions = new Map(substitutions);
+		nextSubstitutions.delete(name);
+		return classifyAliasBroadTarget(
+			substitution,
+			environment,
+			nextSubstitutions,
+			resolvingAliases,
+		);
 	}
 	if (TRANSPARENT_WRAPPERS.has(name) && isBuiltIn(name, environment)) {
 		const wrapped = unwrapped.typeArguments?.params[0];
