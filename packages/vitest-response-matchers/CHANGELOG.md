@@ -1,5 +1,21 @@
 # @mcansh/vitest-response-matchers
 
+## 0.2.0
+
+### Minor Changes
+
+- e18c421: Verify published package entry points on their minimum Node.js runtimes.
+
+  Broaden JSON assertions to accept primitives while retaining interface and readonly object payloads, and retain failure details when a callback does not throw a Response. The Vitest peer stays on 3.
+
+### Patch Changes
+
+- c18431b: `toThrowResponse` awaits async functions and compares the thrown body when the expected value is a Response. `toMatchResponse` compares headers and body for a Response, and optional headers or text body on a plain object. A missing header is reported as not present.
+- c18431b: `toHaveCookie` takes a cookie object or a `Set-Cookie` string. Both cookie matchers compare only the fields a caller lists, so omitting `value` checks that the name is present.
+- bebbc99: Drop the stale packageManager pin and the unused imports map.
+- c18431b: Cookie parsing uses `@remix-run/headers`.
+- c18431b: Fix JSON body comparisons to use deep equality and support primitive values, preserve cookie expiration dates, normalize expected cookies, and require an exact cookie list in strict mode. Cookie matcher failures now diff the same normalized values used for comparison. Distinguish absent and empty text bodies, preserve published matcher declarations, correct asynchronous matcher types, and document awaited body assertions.
+
 ## 0.1.0
 
 ### Minor Changes

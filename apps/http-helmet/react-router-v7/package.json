@@ -9,7 +9,7 @@
     "typecheck": "react-router typegen && tsc --build --noEmit"
   },
   "dependencies": {
-    "@mcansh/http-helmet": "^0.13.0",
+    "@mcansh/http-helmet": "^1.0.0",
     "@react-router/node": "^8.5.5",
     "@react-router/serve": "^8.5.5",
     "isbot": "^5.2.6",

@@ -1,5 +1,14 @@
 # @mcansh/url
 
+## 0.3.2
+
+### Patch Changes
+
+- bebbc99: Drop the stale packageManager pin and the unused imports map.
+- e18c421: Verify published package entry points on their minimum Node.js runtimes.
+
+  Refresh url's build tooling while preserving URL validation and builder behavior.
+
 ## 0.3.1
 
 ### Patch Changes
