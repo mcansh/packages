@@ -1,0 +1,42 @@
+name: HIBP runtime contract
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  runtimes:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22.19", "24"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile --strict-peer-dependencies
+      - run: pnpm --filter @mcansh/hibp build
+      - run: pnpm --filter @mcansh/hibp typecheck
+      - run: node packages/hibp/test/run.ts
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        if: matrix.node == 24
+        with:
+          deno-version: v2.x
+      - run: deno run packages/hibp/test/run.ts
+        if: matrix.node == 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: matrix.node == 24
+        with:
+          bun-version: latest
+      - run: bun packages/hibp/test/run.ts
+        if: matrix.node == 24
+      - run: node packages/hibp/test/workers.ts
+        if: matrix.node == 24
