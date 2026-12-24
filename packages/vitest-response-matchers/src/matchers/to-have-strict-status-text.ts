@@ -2,6 +2,19 @@ import { STATUS_CODES } from "node:http"
 
 import type { MatcherResult } from "./matcher"
 
+/**
+ * @example
+ * ```ts
+ * import { expect, it } from "vitest"
+ * import "@mcansh/vitest-response-matchers"
+ * import type {} from "@mcansh/vitest-response-matchers/client"
+ *
+ * it("uses the standard status text for 404", () => {
+ *   let response = new Response(null, { status: 404, statusText: "Not Found" })
+ *   expect(response).toHaveStrictStatusText()
+ * })
+ * ```
+ */
 export function toHaveStrictStatusText(response: Response): MatcherResult {
   if (!(response instanceof Response)) {
     return {

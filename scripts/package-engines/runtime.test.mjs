@@ -89,11 +89,7 @@ async function checkHelmet(helmet) {
     "value",
   )
   const nonce = helmet.createNonce()
-  assert.ok(
-    Buffer.from(nonce, "base64")
-      .toString()
-      .match(/^[a-f0-9-]{36}$/),
-  )
+  assert.equal(Buffer.from(nonce, "base64").length, 16)
 }
 
 const helmetInstalled = Object.hasOwn(
@@ -167,6 +163,13 @@ test("vitest-response-matchers: every standalone matcher", async () => {
     true,
   )
   assert.equal(
+    m.toHaveCookie(
+      { headers: { "Set-Cookie": "session=abc; Path=/" } },
+      { name: "session", value: "abc" },
+    ).pass,
+    true,
+  )
+  assert.equal(
     (await m.toHaveTextBody(new Response("hello"), "hello")).pass,
     true,
   )
@@ -175,18 +178,25 @@ test("vitest-response-matchers: every standalone matcher", async () => {
     true,
   )
   assert.equal(
-    m.toMatchResponse(new Response(null, { status: 200, statusText: "OK" }), {
-      status: 200,
-      statusText: "OK",
-    }).pass,
+    (
+      await m.toMatchResponse(
+        new Response(null, { status: 200, statusText: "OK" }),
+        {
+          status: 200,
+          statusText: "OK",
+        },
+      )
+    ).pass,
     true,
   )
   assert.equal(
-    m.toThrowResponse(
-      () => {
-        throw new Response(null, { status: 404 })
-      },
-      { status: 404 },
+    (
+      await m.toThrowResponse(
+        () => {
+          throw new Response(null, { status: 404 })
+        },
+        { status: 404 },
+      )
     ).pass,
     true,
   )

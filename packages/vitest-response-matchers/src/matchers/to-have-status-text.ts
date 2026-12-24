@@ -1,5 +1,18 @@
 import type { MatcherResult } from "./matcher"
 
+/**
+ * @example
+ * ```ts
+ * import { expect, it } from "vitest"
+ * import "@mcansh/vitest-response-matchers"
+ * import type {} from "@mcansh/vitest-response-matchers/client"
+ *
+ * it("returns a custom status message", () => {
+ *   let response = new Response(null, { status: 404, statusText: "Post missing" })
+ *   expect(response).toHaveStatusText("Post missing")
+ * })
+ * ```
+ */
 export function toHaveStatusText(
   response: Response,
   statusText?: string,

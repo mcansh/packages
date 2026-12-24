@@ -9,6 +9,21 @@ const protocolsWithTrailingSlash = new Set([
   "file",
 ])
 
+/**
+ * @example
+ * ```ts
+ * import { UrlBuilder } from "@mcansh/url"
+ *
+ * let href = new UrlBuilder()
+ *   .protocol("https")
+ *   .domain("example.com")
+ *   .path("search")
+ *   .param("q", "red shoes")
+ *   .param("page", 2)
+ *   .build()
+ * // href is "https://example.com/search?q=red%20shoes&page=2"
+ * ```
+ */
 export class UrlBuilder {
   #protocolValue: string = "http"
   #domainValue: string = ""

@@ -1,4 +1,5 @@
 export { toHaveBody } from "./to-have-body.ts"
+export { toHaveCookie } from "./to-have-cookie.ts"
 export { toHaveCookies } from "./to-have-cookies.ts"
 export { toHaveHeader } from "./to-have-header.ts"
 export { toHaveJsonBody } from "./to-have-json-body.ts"

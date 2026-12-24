@@ -23,17 +23,24 @@
     "version:experimental": "node scripts/version.js experimental",
     "test:engines:prepare": "node scripts/package-engines/prepare.mjs",
     "typecheck": "pnpm run --recursive typecheck",
-    "validate": "pnpm run build && pnpm run lint && pnpm run format && pnpm run typecheck"
+    "validate": "pnpm run build && pnpm run lint && pnpm run format && pnpm run typecheck",
+    "docs:generate": "typedoc && node scripts/docs/generate.ts",
+    "docs:build": "pnpm run docs:generate && node scripts/docs/render.ts",
+    "docs:preview": "wrangler dev",
+    "docs:test": "pnpm run docs:build && node --test scripts/docs/site.test.ts"
   },
   "dependencies": {
     "@changesets/cli": "^3.2.0",
+    "@gerrit0/mini-shiki": "3.23.0",
     "@manypkg/get-packages": "^3.1.0",
     "@oxlint/plugins": "catalog:",
+    "@types/markdown-it": "^14.2.0",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "chalk": "^6.0.1",
     "jsonfile": "^6.2.1",
     "junit": "^1.4.9",
+    "markdown-it": "14.3.4",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
@@ -41,6 +48,7 @@
     "prompt-confirm": "^2.0.4",
     "semver": "^7.8.6",
     "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1",
     "vitest": "catalog:",
     "wrangler": "4.177.0"
   },

@@ -1,6 +1,9 @@
 import { kebabCase } from "change-case"
 import type { LiteralUnion } from "type-fest"
 
+import { endpointName } from "./reporting.js"
+
+/** @inline */
 type KnownPermissions = LiteralUnion<
   | "accelerometer"
   | "ambientLightSensor"
@@ -38,15 +41,55 @@ type KnownPermissions = LiteralUnion<
   string
 >
 
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type PermissionsPolicy } from "@mcansh/http-helmet"
+ *
+ * let features: PermissionsPolicy = {
+ *   camera: [],
+ *   fullscreen: ["self"],
+ *   microphone: { allowlist: [], reportTo: "isolation" },
+ * }
+ * createSecureHeaders({
+ *   "Permissions-Policy": features,
+ *   "Reporting-Endpoints": { isolation: "/reports" },
+ * })
+ * ```
+ */
 export type PermissionsPolicy = {
-  [key in KnownPermissions]?: Array<string>
+  [key in KnownPermissions]?:
+    | Array<string>
+    | { allowlist: Array<string>; reportTo: string }
 }
 
 const reservedPermissionKeywords = new Set(["self", "*"])
 
+/**
+ * @example
+ * ```ts
+ * import { createPermissionsPolicy } from "@mcansh/http-helmet"
+ *
+ * createPermissionsPolicy({
+ *   camera: [],
+ *   geolocation: ["self"],
+ *   microphone: { allowlist: [], reportTo: "isolation" },
+ * })
+ * // "camera=(), geolocation=(self), microphone=();report-to=isolation"
+ * ```
+ */
 export function createPermissionsPolicy(features: PermissionsPolicy): string {
+  let seen = new Set<string>()
   return Object.entries(features)
-    .map(([key, featureValues]) => {
+    .map(([key, feature]) => {
+      let featureKeyDashed = kebabCase(key)
+      if (seen.has(featureKeyDashed)) {
+        throw new Error(
+          `[createPermissionsPolicy]: duplicate feature "${featureKeyDashed}".`,
+        )
+      }
+      seen.add(featureKeyDashed)
+      let featureValues = Array.isArray(feature) ? feature : feature?.allowlist
       if (!Array.isArray(featureValues)) {
         throw new Error(
           `[createPermissionsPolicy]: The value of the "${key}" feature must be array of strings.`,
@@ -84,22 +127,23 @@ export function createPermissionsPolicy(features: PermissionsPolicy): string {
         )
       }
 
-      let featureKeyDashed = kebabCase(key)
       let featureValuesUnion = featureValues
         .map((value) => {
           if (reservedPermissionKeywords.has(value)) {
             return value
           }
 
-          return `"${value}"`
+          return JSON.stringify(value)
         })
         .join(" ")
 
-      if (featureValuesUnion === "*") {
-        return `${featureKeyDashed}=${featureValuesUnion}`
-      }
-
-      return `${featureKeyDashed}=(${featureValuesUnion})`
+      let allowlist =
+        featureValuesUnion === "*" ? "*" : `(${featureValuesUnion})`
+      let parameter =
+        feature && !Array.isArray(feature)
+          ? `;report-to=${endpointName(feature.reportTo)}`
+          : ""
+      return `${featureKeyDashed}=${allowlist}${parameter}`
     })
     .join(", ")
 }

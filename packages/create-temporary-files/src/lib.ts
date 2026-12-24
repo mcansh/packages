@@ -1,18 +1,47 @@
 import Fsp from "node:fs/promises"
 import Path from "node:path"
 
+/**
+ * @inline
+ * @example
+ * ```ts
+ * import type { TemporaryFile } from "@mcansh/create-temporary-files"
+ *
+ * let fixture: TemporaryFile = {
+ *   filePath: "src/index.ts",
+ *   contents: "export const answer = 42",
+ * }
+ * ```
+ */
 export type TemporaryFile = {
   filePath: string
   contents: string
 }
 
+/** @inline */
 type Options = {
   parentDirectory?: string
   prefix?: string
 }
 
+/** @inline */
 type Files = [TemporaryFile, ...TemporaryFile[]]
 
+/**
+ * @example
+ * ```ts
+ * import { readFile } from "node:fs/promises"
+ * import { createTemporaryFiles } from "@mcansh/create-temporary-files"
+ *
+ * await using tmp = await createTemporaryFiles(
+ *   { prefix: "test-" },
+ *   { filePath: "notes.txt", contents: "hello" },
+ * )
+ *
+ * let text = await readFile(tmp.files[0], "utf8")
+ * // text is "hello". The directory is removed when this scope ends.
+ * ```
+ */
 export async function createTemporaryFiles(
   ...args: Files | [options: Options, ...Files]
 ) {

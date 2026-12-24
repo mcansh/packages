@@ -8,3 +8,4 @@
 !/LICENSE
 **/coverage/
 **/*.tsbuildinfo
+/build/docs/

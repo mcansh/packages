@@ -7,13 +7,12 @@ import {
   mergeHeaders,
 } from "./index.ts"
 
-it("generates distinct base64-encoded UUID nonces", () => {
+it("generates distinct base64-encoded 128-bit nonces", () => {
   let first = createNonce()
   let second = createNonce()
   expect(first).not.toBe(second)
-  expect(Buffer.from(first, "base64").toString("utf8")).toMatch(
-    /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/,
-  )
+  expect(Buffer.from(first, "base64")).toHaveLength(16)
+  expect(Buffer.from(second, "base64")).toHaveLength(16)
 })
 
 it("removes an existing header when a later source uses the undefined sentinel", () => {

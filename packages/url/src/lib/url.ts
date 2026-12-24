@@ -4,6 +4,15 @@
  * @param {TemplateStringsArray | string} strings - The template strings or a single string.
  * @param {...unknown} values - The values to be interpolated into the template strings.
  * @returns {string} The resulting URL string.
+ *
+ * @example
+ * ```ts
+ * import { urlString } from "@mcansh/url"
+ *
+ * let filter = undefined
+ * let href = urlString`https://example.com/search?q=${"red shoes"}&filter=${filter}`
+ * // href is "https://example.com/search?q=red+shoes"
+ * ```
  */
 export function urlString(
   strings: TemplateStringsArray | string,
@@ -18,6 +27,16 @@ export function urlString(
  * @param {TemplateStringsArray | string} strings - The template strings or a single string.
  * @param {...unknown} values - The values to be interpolated into the template strings.
  * @returns {URL} The resulting URL.
+ *
+ * @example
+ * ```ts
+ * import { url } from "@mcansh/url"
+ *
+ * let userId = 42
+ * let profile = url`https://example.com/users/${userId}`
+ * profile.searchParams.set("tab", "posts")
+ * // profile.href is "https://example.com/users/42?tab=posts"
+ * ```
  */
 export function url(
   strings: TemplateStringsArray | string,
