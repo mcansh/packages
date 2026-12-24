@@ -31,6 +31,7 @@
   },
   "dependencies": {
     "@changesets/cli": "^3.2.0",
+    "@gerrit0/mini-shiki": "3.23.0",
     "@manypkg/get-packages": "^3.1.0",
     "@oxlint/plugins": "catalog:",
     "@types/markdown-it": "^14.2.0",

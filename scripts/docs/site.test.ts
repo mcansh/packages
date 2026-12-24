@@ -14,7 +14,7 @@ test("the API index links to packages and their exports", () => {
   assert.ok(readPage("/api/url/").includes('href="/api/url/class/UrlBuilder/"'))
   let html = readPage("/api/http-helmet/function/createSecureHeaders/")
   let main = html.split('<main id="content">')[1]
-  assert.match(main, /function createSecureHeaders\(/)
+  assert.match(main.replace(/<[^>]+>/g, ""), /function createSecureHeaders\(/)
   assert.ok(main.includes('href="/api/http-helmet/type/CreateSecureHeaders/"'))
 })
 
@@ -46,4 +46,13 @@ test("internal links resolve and old TypeDoc bookmarks redirect", () => {
       )
     }
   }
+})
+
+test("code blocks include light and dark syntax colors and escape JSX", () => {
+  let html = readPage("/api/http-helmet/function/NonceProvider/")
+  let example = html.split('<code class="language-tsx">')[1].split("</code>")[0]
+  let colors = new Set(example.match(/light-dark\(#[\da-f]+,#[\da-f]+\)/gi))
+  assert.ok(colors.size > 1)
+  assert.match(example.replace(/<[^>]+>/g, ""), /&lt;NonceProvider nonce=/)
+  assert.doesNotMatch(example, /<script/)
 })

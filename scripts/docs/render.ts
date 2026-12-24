@@ -9,6 +9,7 @@ import {
 } from "node:fs"
 import { dirname, join } from "node:path"
 
+import * as shiki from "@gerrit0/mini-shiki"
 import MarkdownIt from "markdown-it"
 
 import config from "../../typedoc.json" with { type: "json" }
@@ -19,7 +20,43 @@ const pages: Page[] = JSON.parse(readFileSync("build/docs/pages.json", "utf8"))
 const urls = new Map(pages.map((page) => [page.file, page.url]))
 const reference = "build/docs/reference"
 const output = "public/dev"
-const markdown = new MarkdownIt({ linkify: true })
+const themes = {
+  light: "github-light-default",
+  dark: "github-dark-default",
+} as const
+await shiki.loadBuiltinWasm()
+const highlighter = await shiki.createShikiInternal({
+  engine: await shiki.createOnigurumaEngine(),
+  themes: [shiki.bundledThemes[themes.light], shiki.bundledThemes[themes.dark]],
+  langs: [
+    shiki.bundledLanguages.typescript,
+    shiki.bundledLanguages.tsx,
+    shiki.bundledLanguages.javascript,
+    shiki.bundledLanguages.json,
+    shiki.bundledLanguages.shellscript,
+  ],
+})
+const markdown = new MarkdownIt({
+  linkify: true,
+  highlight(code, lang): string {
+    if (!highlighter.getLoadedLanguages().includes(lang)) return ""
+    let lines = shiki.codeToTokensWithThemes(highlighter, code, {
+      lang,
+      themes,
+    })
+    return lines
+      .map((line) =>
+        line
+          .map(({ content, variants }) => {
+            let text = markdown.utils.escapeHtml(content)
+            let { light, dark } = variants
+            return `<span style="color:light-dark(${light.color},${dark.color})">${text}</span>`
+          })
+          .join(""),
+      )
+      .join("\n")
+  },
+})
 
 markdown.core.ruler.after("inline", "resolve-api-links", (state) => {
   for (let block of state.tokens) {
@@ -57,6 +94,7 @@ for (let page of pages) {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, layout(page, pages, html))
 }
+highlighter.dispose()
 const redirects = ["/ /api/ 302", "/index.html /api/ 301"]
 for (let { legacyUrl, url } of pages) {
   redirects.push(`${legacyUrl} ${url} 301`, `${legacyUrl}.html ${url} 301`)

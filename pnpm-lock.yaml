@@ -248,6 +248,9 @@ importers:
       '@changesets/cli':
         specifier: ^3.2.0
         version: 3.2.0
+      '@gerrit0/mini-shiki':
+        specifier: 3.23.0
+        version: 3.23.0
       '@manypkg/get-packages':
         specifier: ^3.1.0
         version: 3.1.0
