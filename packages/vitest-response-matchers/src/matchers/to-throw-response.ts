@@ -1,5 +1,21 @@
 import type { MatcherResult } from "./matcher"
 
+/**
+ * @example
+ * ```ts
+ * import { expect, it } from "vitest"
+ * import "@mcansh/vitest-response-matchers"
+ * import type {} from "@mcansh/vitest-response-matchers/client"
+ *
+ * it("throws a 404 response for a missing post", () => {
+ *   function loadPost() {
+ *     throw new Response("Post missing", { status: 404 })
+ *   }
+ *
+ *   expect(loadPost).toThrowResponse({ status: 404 })
+ * })
+ * ```
+ */
 export function toThrowResponse(
   received: () => Response,
   expected: Response | ResponseInit,

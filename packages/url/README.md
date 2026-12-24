@@ -7,6 +7,8 @@ a template string function to create urls and only keeping search params with va
 ### Functional
 
 ```ts
+import { urlString } from "@mcansh/url"
+
 let filter = undefined
 let user = null
 let q = "my search"
@@ -23,8 +25,8 @@ new UrlBuilder()
   .domain("site.com")
   .path("/path")
   .param("q", "my search")
-  .param<number>("userId", 5)
-  .param<string>("filter", "category")
+  .param("userId", 5)
+  .param("filter", "category")
   .build()
-// => "https://site.com/path?q=my+search&userId=5&filter=category"
+// => "http://site.com/path?q=my%20search&userId=5&filter=category"
 ```

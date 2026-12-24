@@ -47,6 +47,18 @@ type ContentSecurityPolicy =
   | ContentSecurityPolicyCamel
   | ContentSecurityPolicyKebab
 
+/**
+ * @example
+ * ```ts
+ * import { type ContentSecurityPolicy, createSecureHeaders, SELF } from "@mcansh/http-helmet"
+ *
+ * let policy: ContentSecurityPolicy = {
+ *   defaultSrc: [SELF],
+ *   imgSrc: [SELF, "https://images.example.com"],
+ * }
+ * createSecureHeaders({ "Content-Security-Policy": policy })
+ * ```
+ */
 export type PublicContentSecurityPolicy = Parameters<
   typeof createContentSecurityPolicy
 >[0]
@@ -58,6 +70,15 @@ const reservedCSPKeywords = new Set([
   "unsafe-eval",
 ])
 
+/**
+ * @example
+ * ```ts
+ * import { createContentSecurityPolicy, NONE, SELF } from "@mcansh/http-helmet"
+ *
+ * createContentSecurityPolicy({ defaultSrc: [SELF], frameAncestors: [NONE] })
+ * // "default-src 'self'; frame-ancestors 'none'"
+ * ```
+ */
 export function createContentSecurityPolicy(
   settings: ContentSecurityPolicyCamel,
 ): string

@@ -14,7 +14,26 @@ export { createStrictTransportSecurity } from "./rules/strict-transport-security
 export type { StrictTransportSecurity } from "./rules/strict-transport-security.js"
 export type { PublicContentSecurityPolicy as ContentSecurityPolicy }
 
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type FrameOptions } from "@mcansh/http-helmet"
+ *
+ * let value: FrameOptions = "DENY"
+ * createSecureHeaders({ "X-Frame-Options": value })
+ * ```
+ */
 export type FrameOptions = "DENY" | "SAMEORIGIN"
+
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type ReferrerPolicy } from "@mcansh/http-helmet"
+ *
+ * let value: ReferrerPolicy = "strict-origin-when-cross-origin"
+ * createSecureHeaders({ "Referrer-Policy": value })
+ * ```
+ */
 export type ReferrerPolicy =
   | "no-referrer"
   | "no-referrer-when-downgrade"
@@ -24,12 +43,52 @@ export type ReferrerPolicy =
   | "strict-origin"
   | "strict-origin-when-cross-origin"
   | "unsafe-url"
+
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type DNSPrefetchControl } from "@mcansh/http-helmet"
+ *
+ * let value: DNSPrefetchControl = "off"
+ * createSecureHeaders({ "X-DNS-Prefetch-Control": value })
+ * ```
+ */
 export type DNSPrefetchControl = "on" | "off"
+
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type ContentTypeOptions } from "@mcansh/http-helmet"
+ *
+ * let value: ContentTypeOptions = "nosniff"
+ * createSecureHeaders({ "X-Content-Type-Options": value })
+ * ```
+ */
 export type ContentTypeOptions = "nosniff"
+
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type CrossOriginOpenerPolicy } from "@mcansh/http-helmet"
+ *
+ * let value: CrossOriginOpenerPolicy = "same-origin"
+ * createSecureHeaders({ "Cross-Origin-Opener-Policy": value })
+ * ```
+ */
 export type CrossOriginOpenerPolicy =
   | "unsafe-none"
   | "same-origin-allow-popups"
   | "same-origin"
+
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type XSSProtection } from "@mcansh/http-helmet"
+ *
+ * let value: XSSProtection = "0"
+ * createSecureHeaders({ "X-XSS-Protection": value })
+ * ```
+ */
 export type XSSProtection = "0" | "1" | "1; mode=block" | `1; report=${string}`
 
 /** @inline */
@@ -98,6 +157,18 @@ type BaseSecureHeaders = {
   "Cross-Origin-Resource-Policy"?: "same-site" | "same-origin" | "cross-origin"
 }
 
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type CreateSecureHeaders, SELF } from "@mcansh/http-helmet"
+ *
+ * let options: CreateSecureHeaders = {
+ *   "Content-Security-Policy": { defaultSrc: [SELF] },
+ *   "X-Frame-Options": "DENY",
+ * }
+ * createSecureHeaders(options)
+ * ```
+ */
 export type CreateSecureHeaders = RequireOneOrNone<
   {
     /**
@@ -117,6 +188,18 @@ export type CreateSecureHeaders = RequireOneOrNone<
 > &
   BaseSecureHeaders
 
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, NONE, SELF } from "@mcansh/http-helmet"
+ *
+ * let headers = createSecureHeaders({
+ *   "Content-Security-Policy": { defaultSrc: [SELF], objectSrc: [NONE] },
+ *   "Referrer-Policy": "no-referrer",
+ * })
+ * new Response("Hello!", { headers })
+ * ```
+ */
 export function createSecureHeaders(options: CreateSecureHeaders) {
   let headers = new Headers()
 

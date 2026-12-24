@@ -1,9 +1,27 @@
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type StrictTransportSecurity } from "@mcansh/http-helmet"
+ *
+ * let policy: StrictTransportSecurity = { maxAge: 86400 }
+ * createSecureHeaders({ "Strict-Transport-Security": policy })
+ * ```
+ */
 export type StrictTransportSecurity = {
   maxAge: number
   includeSubDomains?: boolean
   preload?: boolean
 }
 
+/**
+ * @example
+ * ```ts
+ * import { createStrictTransportSecurity } from "@mcansh/http-helmet"
+ *
+ * createStrictTransportSecurity({ maxAge: 31536000, includeSubDomains: true })
+ * // "max-age=31536000; includeSubDomains"
+ * ```
+ */
 export function createStrictTransportSecurity(
   options: StrictTransportSecurity,
 ): string

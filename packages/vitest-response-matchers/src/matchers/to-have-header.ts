@@ -1,5 +1,20 @@
 import type { MatcherResult } from "./matcher"
 
+/**
+ * @example
+ * ```ts
+ * import { expect, it } from "vitest"
+ * import "@mcansh/vitest-response-matchers"
+ * import type {} from "@mcansh/vitest-response-matchers/client"
+ *
+ * it("disables caching", () => {
+ *   let response = new Response(null, {
+ *     headers: { "Cache-Control": "no-store" },
+ *   })
+ *   expect(response).toHaveHeader("Cache-Control", "no-store")
+ * })
+ * ```
+ */
 export function toHaveHeader(
   response: Response | ResponseInit,
   header: string,

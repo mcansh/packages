@@ -67,7 +67,7 @@ expect(response).toHaveCookies(["name=value; Path=/"])
 Check if the response has a specific status text.
 
 ```typescript
-let response = new Response("Hello World!")
+let response = new Response("Hello World!", { statusText: "OK" })
 
 expect(response).toHaveStatusText("OK")
 ```
@@ -79,10 +79,10 @@ Check if the response has a specific status text according to the HTTP specifica
 ```typescript
 let response = new Response("Hello World!", {
   status: 400,
-  statusText: "nah",
+  statusText: "Bad Request",
 })
 
-expect(response).toHaveStrictStatusText("OK") // fails
+expect(response).toHaveStrictStatusText()
 ```
 
 ### `toMatchResponse`
@@ -90,7 +90,7 @@ expect(response).toHaveStrictStatusText("OK") // fails
 Check if the response matches another response.
 
 ```typescript
-let response = new Response("Hello World!")
+let response = new Response("Hello World!", { statusText: "OK" })
 
 expect(response).toMatchResponse(response)
 expect(response).toMatchResponse({ status: 200, statusText: "OK" })
@@ -103,7 +103,7 @@ Check if the response has a specific text body.
 ```typescript
 let response = new Response("Hello World!")
 
-expect(response).toHaveTextBody("Hello World!")
+await expect(response).toHaveTextBody("Hello World!")
 ```
 
 ### `toHaveJsonBody`
@@ -113,7 +113,7 @@ Check if the response has a specific JSON body.
 ```typescript
 let response = new Response(JSON.stringify({ foo: "bar" }))
 
-expect(response).toHaveJsonBody({ foo: "bar" })
+await expect(response).toHaveJsonBody({ foo: "bar" })
 ```
 
 ### `toThrowResponse`

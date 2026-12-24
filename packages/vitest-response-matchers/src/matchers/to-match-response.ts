@@ -1,5 +1,18 @@
 import type { MatcherResult } from "./matcher"
 
+/**
+ * @example
+ * ```ts
+ * import { expect, it } from "vitest"
+ * import "@mcansh/vitest-response-matchers"
+ * import type {} from "@mcansh/vitest-response-matchers/client"
+ *
+ * it("matches both the status code and status text", () => {
+ *   let response = new Response(null, { status: 200, statusText: "OK" })
+ *   expect(response).toMatchResponse({ status: 200, statusText: "OK" })
+ * })
+ * ```
+ */
 export function toMatchResponse(
   received: Response,
   expected: { status: number; statusText: string },
