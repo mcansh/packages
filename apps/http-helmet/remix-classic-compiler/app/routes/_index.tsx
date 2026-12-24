@@ -1,11 +1,9 @@
-import type { MetaFunction } from "@remix-run/node";
+import type { MetaFunction } from "@remix-run/node"
 
-export const meta: MetaFunction = () => {
-  return [
-    { title: "New Remix App" },
-    { name: "description", content: "Welcome to Remix!" },
-  ];
-};
+export const meta: MetaFunction = () => [
+  { title: "New Remix App" },
+  { name: "description", content: "Welcome to Remix!" },
+]
 
 export default function Index() {
   return (
@@ -42,5 +40,5 @@ export default function Index() {
         </li>
       </ul>
     </div>
-  );
+  )
 }

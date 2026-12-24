@@ -1,23 +1,22 @@
-import { useNonce } from "@mcansh/http-helmet/react";
-import { LinksFunction } from "@remix-run/node";
+import { useNonce } from "@mcansh/http-helmet/react"
+import type { LinksFunction } from "@remix-run/node"
 import {
   Links,
   Meta,
   Outlet,
   Scripts,
   ScrollRestoration,
-} from "@remix-run/react";
-import rootStyleHref from "./root.css?url";
+} from "@remix-run/react"
 
-export let links: LinksFunction = () => {
-  return [
-    { rel: "stylesheet", href: rootStyleHref },
-    { rel: "preload", as: "style", href: rootStyleHref },
-  ];
-};
+import rootStyleHref from "./root.css?url"
+
+export const links: LinksFunction = () => [
+  { rel: "stylesheet", href: rootStyleHref },
+  { rel: "preload", as: "style", href: rootStyleHref },
+]
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  let nonce = useNonce();
+  let nonce = useNonce()
 
   return (
     <html lang="en">
@@ -33,9 +32,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Scripts nonce={nonce} />
       </body>
     </html>
-  );
+  )
 }
 
 export default function App() {
-  return <Outlet />;
+  return <Outlet />
 }

@@ -14,22 +14,23 @@ npm i @mcansh/http-helmet
 basic example using [`@mjackson/node-fetch-server`](https://github.com/mjackson/remix-the-web/tree/main/packages/node-fetch-server)
 
 ```js
-import * as http from "node:http";
-import { createRequestListener } from "@mjackson/node-fetch-server";
-import { createNonce, createSecureHeaders } from "@mcansh/http-helmet";
+import * as http from "node:http"
 
-let html = String.raw;
+import { createNonce, createSecureHeaders } from "@mcansh/http-helmet"
+import { createRequestListener } from "@mjackson/node-fetch-server"
+
+let html = String.raw
 
 let handler = (request) => {
-  let nonce = createNonce();
+  let nonce = createNonce()
   let headers = createSecureHeaders({
     "Content-Security-Policy": {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", `'nonce-${nonce}'`],
     },
-  });
+  })
 
-  headers.append("content-type", "text/html");
+  headers.append("content-type", "text/html")
 
   return new Response(
     html`
@@ -47,24 +48,24 @@ let handler = (request) => {
           <h1>Hello World</h1>
 
           <script nonce="${nonce}">
-            console.log("nonce configured");
+            console.log("nonce configured")
           </script>
 
           <script>
-            alert("nonce not configured");
+            alert("nonce not configured")
           </script>
         </body>
       </html>
     `,
     { headers },
-  );
-};
+  )
+}
 
-let server = http.createServer(createRequestListener(handler));
+let server = http.createServer(createRequestListener(handler))
 
-server.listen(3000);
+server.listen(3000)
 
-console.log("✅ app ready: http://localhost:3000");
+console.log("✅ app ready: http://localhost:3000")
 ```
 
 ## Remove Insecure Headers
@@ -75,14 +76,14 @@ Headers Project](https://owasp.org/www-project-secure-headers/) list removed,
 leaving the original untouched.
 
 ```js
-import { removeInsecureHeaders } from "@mcansh/http-helmet";
+import { removeInsecureHeaders } from "@mcansh/http-helmet"
 
 let responseHeaders = new Headers({
   Server: "example",
   "Content-Type": "text/html; charset=utf-8",
-});
+})
 
-let headers = removeInsecureHeaders(responseHeaders);
+let headers = removeInsecureHeaders(responseHeaders)
 ```
 
 This is opt-in, so existing behavior is unchanged. Every entry in the list is
