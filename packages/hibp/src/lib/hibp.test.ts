@@ -1,3 +1,4 @@
+import { Result } from "better-result"
 import { describe, expect, it, vi } from "vitest"
 
 import { pwnedPassword } from "./hibp.ts"
@@ -86,6 +87,24 @@ describe("pwnedPassword", () => {
     })
   })
 
+  it("classifies an already aborted signal as cancelled", async () => {
+    let controller = new AbortController()
+    controller.abort()
+    let fetch = vi.fn<typeof globalThis.fetch>()
+
+    let result = await pwnedPassword(password, {
+      signal: controller.signal,
+      fetch,
+    })
+    assertErr(result)
+    expect(result.error).toBeInstanceOf(HibpError)
+    expect(result.error).toMatchObject({
+      reason: "cancelled",
+      message: "Password lookup cancelled",
+    })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it("classifies caller cancellation ahead of a timeout error", async () => {
     let controller = new AbortController()
     let result = await pwnedPassword(password, {
@@ -142,4 +161,22 @@ describe("pwnedPassword", () => {
       })
     },
   )
+})
+
+describe("result assertions", () => {
+  it("throws when assertOk receives an error result", () => {
+    let result = Result.err(
+      new HibpError({
+        reason: "unavailable",
+        message: "Password lookup unavailable",
+      }),
+    )
+    expect(() => assertOk(result)).toThrow("expected result to be ok")
+  })
+
+  it("throws when assertErr receives a successful result", () => {
+    expect(() => assertErr(Result.ok(0))).toThrow(
+      "expected result to be an error",
+    )
+  })
 })
