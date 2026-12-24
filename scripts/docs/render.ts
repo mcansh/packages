@@ -12,21 +12,22 @@ import { dirname, join } from "node:path"
 import MarkdownIt from "markdown-it"
 
 import config from "../../typedoc.json" with { type: "json" }
-import { layout } from "./layout.js"
+import { layout } from "./layout.ts"
+import type { Page } from "./routes.ts"
 
-const pages = JSON.parse(readFileSync("build/docs/pages.json", "utf8"))
+const pages: Page[] = JSON.parse(readFileSync("build/docs/pages.json", "utf8"))
 const urls = new Map(pages.map((page) => [page.file, page.url]))
 const reference = "build/docs/reference"
 const output = "public/dev"
 const markdown = new MarkdownIt({ linkify: true })
 
-markdown.core.ruler.after("inline", "preserve-typedoc-urls", (state) => {
+markdown.core.ruler.after("inline", "resolve-api-links", (state) => {
   for (let block of state.tokens) {
     for (let token of block.children ?? []) {
       if (token.type !== "link_open" && token.type !== "image") continue
       let attr = token.type === "image" ? "src" : "href"
       let href = token.attrGet(attr)
-      if (/^(?:[a-z]+:|\/|#)/i.test(href)) continue
+      if (!href || /^(?:[a-z]+:|\/|#)/i.test(href)) continue
       let target = new URL(href, new URL(state.env.file, config.hostedBaseUrl))
       let path = decodeURIComponent(target.pathname.slice(1))
       let url = urls.get(path)
@@ -52,14 +53,17 @@ if (existsSync(join(reference, "_media")))
 for (let page of pages) {
   let source = readFileSync(join(reference, page.file), "utf8")
   let html = markdown.render(source, page)
-  let file = join(output, page.url)
+  let file = join(output, page.url, "index.html")
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, layout(page, pages, html))
 }
-copyFileSync(join(output, "index.html"), join(output, "modules.html"))
+const redirects = ["/ /api/ 302", "/index.html /api/ 301"]
+for (let { legacyUrl, url } of pages) {
+  redirects.push(`${legacyUrl} ${url} 301`, `${legacyUrl}.html ${url} 301`)
+}
+writeFileSync(join(output, "_redirects"), redirects.join("\n") + "\n")
 const entries = pages.map(
-  (page) =>
-    `<url><loc>${new URL(page.kind === "Home" ? "/" : page.url, config.hostedBaseUrl)}</loc></url>`,
+  (page) => `<url><loc>${new URL(page.url, config.hostedBaseUrl)}</loc></url>`,
 )
 writeFileSync(
   join(output, "sitemap.xml"),

@@ -1,4 +1,6 @@
-function escapeHtml(value) {
+import type { Page } from "./routes.ts"
+
+function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -6,7 +8,7 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;")
 }
 
-export function layout(page, pages, html) {
+export function layout(page: Page, pages: Page[], html: string) {
   let packages = Map.groupBy(pages, (item) => item.packageName)
   let navigation = []
   for (let [name, items] of packages) {
@@ -30,7 +32,7 @@ export function layout(page, pages, html) {
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header>
-    <a href="/"><strong>@mcansh</strong> / packages</a>
+    <a href="/api/"><strong>@mcansh</strong> / packages</a>
     <a href="https://github.com/mcansh/packages">GitHub ↗</a>
   </header>
   <div class="layout">
