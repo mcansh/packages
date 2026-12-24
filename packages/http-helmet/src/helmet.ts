@@ -2,14 +2,23 @@ import type { PublicContentSecurityPolicy } from "./rules/content-security-polic
 import { createContentSecurityPolicy } from "./rules/content-security-policy.js"
 import type { PermissionsPolicy } from "./rules/permissions.js"
 import { createPermissionsPolicy } from "./rules/permissions.js"
+import type { ReportablePolicy, ReportingEndpoints } from "./rules/reporting.js"
 import {
-  type ReportablePolicy,
-  type ReportingEndpoints,
   serializeCrossOriginPolicy,
   serializeReportingEndpoints,
 } from "./rules/reporting.js"
 import type { StrictTransportSecurity } from "./rules/strict-transport-security.js"
 import { createStrictTransportSecurity } from "./rules/strict-transport-security.js"
+
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type ReportingEndpoints } from "@mcansh/http-helmet"
+ *
+ * let endpoints: ReportingEndpoints = { csp: "/csp-reports" }
+ * createSecureHeaders({ "Reporting-Endpoints": endpoints })
+ * ```
+ */
 export type { ReportingEndpoints } from "./rules/reporting.js"
 
 export { createContentSecurityPolicy } from "./rules/content-security-policy.js"
@@ -118,6 +127,11 @@ export type XSSProtection = "0" | "1" | "1; mode=block" | `1; report=${string}`
  *
  * let options: CreateSecureHeaders = {
  *   "Content-Security-Policy": { defaultSrc: [SELF] },
+ *   "Content-Security-Policy-Report-Only": {
+ *     defaultSrc: [SELF],
+ *     reportTo: ["csp"],
+ *   },
+ *   "Reporting-Endpoints": { csp: "/csp-reports" },
  *   "X-Frame-Options": "DENY",
  * }
  * createSecureHeaders(options)
@@ -210,6 +224,11 @@ export type CreateSecureHeaders = {
  *
  * let headers = createSecureHeaders({
  *   "Content-Security-Policy": { defaultSrc: [SELF], objectSrc: [NONE] },
+ *   "Content-Security-Policy-Report-Only": {
+ *     defaultSrc: [SELF],
+ *     reportTo: ["csp"],
+ *   },
+ *   "Reporting-Endpoints": { csp: "/csp-reports" },
  *   "Referrer-Policy": "no-referrer",
  * })
  * new Response("Hello!", { headers })
@@ -264,6 +283,7 @@ export function createSecureHeaders(options: CreateSecureHeaders) {
       throw new Error("Referrer-Policy requires at least one policy.")
     headers.set(
       "Referrer-Policy",
+      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Distinguish a single referrer policy from a fallback list.
       typeof referrer === "string" ? referrer : referrer.join(", "),
     )
   }

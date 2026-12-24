@@ -89,11 +89,7 @@ async function checkHelmet(helmet) {
     "value",
   )
   const nonce = helmet.createNonce()
-  assert.ok(
-    Buffer.from(nonce, "base64")
-      .toString()
-      .match(/^[a-f0-9-]{36}$/),
-  )
+  assert.equal(Buffer.from(nonce, "base64").length, 16)
 }
 
 const helmetInstalled = Object.hasOwn(

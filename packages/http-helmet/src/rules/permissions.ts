@@ -1,5 +1,6 @@
 import { kebabCase } from "change-case"
 import type { LiteralUnion } from "type-fest"
+
 import { endpointName } from "./reporting.js"
 
 /** @inline */
@@ -45,8 +46,15 @@ type KnownPermissions = LiteralUnion<
  * ```ts
  * import { createSecureHeaders, type PermissionsPolicy } from "@mcansh/http-helmet"
  *
- * let features: PermissionsPolicy = { camera: [], fullscreen: ["self"] }
- * createSecureHeaders({ "Permissions-Policy": features })
+ * let features: PermissionsPolicy = {
+ *   camera: [],
+ *   fullscreen: ["self"],
+ *   microphone: { allowlist: [], reportTo: "isolation" },
+ * }
+ * createSecureHeaders({
+ *   "Permissions-Policy": features,
+ *   "Reporting-Endpoints": { isolation: "/reports" },
+ * })
  * ```
  */
 export type PermissionsPolicy = {
@@ -62,8 +70,12 @@ const reservedPermissionKeywords = new Set(["self", "*"])
  * ```ts
  * import { createPermissionsPolicy } from "@mcansh/http-helmet"
  *
- * createPermissionsPolicy({ camera: [], geolocation: ["self"] })
- * // "camera=(), geolocation=(self)"
+ * createPermissionsPolicy({
+ *   camera: [],
+ *   geolocation: ["self"],
+ *   microphone: { allowlist: [], reportTo: "isolation" },
+ * })
+ * // "camera=(), geolocation=(self), microphone=();report-to=isolation"
  * ```
  */
 export function createPermissionsPolicy(features: PermissionsPolicy): string {

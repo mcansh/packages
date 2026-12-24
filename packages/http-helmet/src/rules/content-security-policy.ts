@@ -79,8 +79,13 @@ export type PublicContentSecurityPolicy = Parameters<
  * ```ts
  * import { createContentSecurityPolicy, NONE, SELF } from "@mcansh/http-helmet"
  *
- * createContentSecurityPolicy({ defaultSrc: [SELF], frameAncestors: [NONE] })
- * // "default-src 'self'; frame-ancestors 'none'"
+ * createContentSecurityPolicy({
+ *   defaultSrc: [SELF],
+ *   frameAncestors: [NONE],
+ *   reportTo: ["csp"],
+ *   sandbox: [],
+ * })
+ * // "sandbox; default-src 'self'; frame-ancestors 'none'; report-to csp"
  * ```
  */
 export function createContentSecurityPolicy(

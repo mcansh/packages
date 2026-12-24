@@ -1,3 +1,5 @@
+import { describe, expect, it } from "vitest"
+
 import {
   createSecureHeaders,
   createContentSecurityPolicy as csp,
@@ -12,25 +14,22 @@ import {
   UNSAFE_ALLOW_REDIRECTS,
   UNSAFE_WEBTRANSPORT_HASHES,
 } from "#src/index.js"
-import { describe, expect, it } from "vitest"
 
 describe("CSP directive grammar", () => {
   it("allows a bare sandbox without turning missing source values into a policy", () => {
     expect(csp({ sandbox: [], defaultSrc: [SELF] })).toBe(
       "sandbox; default-src 'self'",
     )
-    expect(() => csp({ defaultSrc: [undefined] })).toThrow(
-      "no defined options",
-    )
+    expect(() => csp({ defaultSrc: [undefined] })).toThrow("no defined options")
   })
   it("accepts a single reporting token after removing undefined values", () => {
     expect(csp({ reportTo: [undefined, "csp"] })).toBe("report-to csp")
-    for (const values of [["one", "two"], ["a b"], ["a,b"], [""]]) {
+    for (let values of [["one", "two"], ["a b"], ["a,b"], [""]]) {
       expect(() => csp({ "report-to": values })).toThrow("report-to")
     }
   })
   it("rejects conflicting none expressions in either order", () => {
-    for (const values of [
+    for (let values of [
       [NONE, SELF],
       [SELF, NONE],
       ["'NONE'", SELF],
@@ -52,7 +51,7 @@ describe("CSP directive grammar", () => {
     expect(() => csp({ "require-trusted-types-for": ["script"] })).toThrow(
       "require-trusted-types-for",
     )
-    for (const values of [["'self'"], ["two names"], [NONE, "app"]]) {
+    for (let values of [["'self'"], ["two names"], [NONE, "app"]]) {
       expect(() => csp({ trustedTypes: values })).toThrow("trusted-types")
     }
   })
@@ -74,7 +73,7 @@ describe("CSP directive grammar", () => {
     expect(csp({ scriptSrc: values })).toBe(
       "script-src 'trusted-types-eval' 'unsafe-allow-redirects' 'report-sha256' 'report-sha384' 'report-sha512' 'unsafe-webtransport-hashes'",
     )
-    for (const value of values)
+    for (let value of values)
       expect(() => csp({ scriptSrc: [value.slice(1, -1)] })).toThrow(
         "must be quoted",
       )
@@ -217,11 +216,7 @@ describe("reporting and fallback policies", () => {
       "X-Frame-Options": "SAMEORIGIN",
       "Set-Cookie": "b=2",
     }
-    let headers = mergeHeaders.withOptions(
-      { appendCsp: true },
-      first,
-      second,
-    )
+    let headers = mergeHeaders.withOptions({ appendCsp: true }, first, second)
     expect(headers.get("Content-Security-Policy")).toBe(
       "default-src 'self', img-src https:",
     )

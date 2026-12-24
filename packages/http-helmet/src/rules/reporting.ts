@@ -1,3 +1,12 @@
+/**
+ * @example
+ * ```ts
+ * import { createSecureHeaders, type ReportingEndpoints } from "@mcansh/http-helmet"
+ *
+ * let endpoints: ReportingEndpoints = { csp: "/csp-reports" }
+ * createSecureHeaders({ "Reporting-Endpoints": endpoints })
+ * ```
+ */
 export type ReportingEndpoints = Record<string, string>
 
 export type ReportablePolicy<T extends string> =
