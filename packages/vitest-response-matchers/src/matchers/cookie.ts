@@ -14,7 +14,29 @@ export type ExpectedCookie =
   | string
   | ({ name: string; value?: string } & CookieAttributes)
 
-let attributeKeys = [
+type CookieAttributeSource = {
+  domain?: string
+  expires?: Date
+  httpOnly?: boolean
+  maxAge?: number
+  path?: string
+  sameSite?: "Strict" | "Lax" | "None"
+  secure?: boolean
+}
+
+export type CookieDescription = {
+  name: string
+  value?: string
+  domain?: string
+  expires?: string
+  httpOnly?: true
+  maxAge?: number
+  path?: string
+  sameSite?: "Strict" | "Lax" | "None"
+  secure?: true
+}
+
+const attributeKeys = [
   "domain",
   "expires",
   "httpOnly",
@@ -35,7 +57,7 @@ export function responseHeaders(response: Response | ResponseInit): Headers {
 export function isCookieRecord(
   cookie: ExpectedCookie,
 ): cookie is { name: string; value?: string } & CookieAttributes {
-  return typeof cookie !== "string"
+  return Object(cookie) === cookie
 }
 
 function listedAttributes(cookie: CookieAttributes): Array<AttributeKey> {
@@ -57,8 +79,9 @@ export function cookieMatches(
 
   for (let key of listedAttributes(expected)) {
     if (key === "expires") {
-      if (cookie.expires?.getTime() !== expected.expires?.getTime())
+      if (cookie.expires?.getTime() !== expected.expires?.getTime()) {
         return false
+      }
       continue
     }
     if (cookie[key] !== expected[key]) return false
@@ -69,22 +92,38 @@ export function cookieMatches(
 
 export function describeCookie(
   cookie: ExpectedCookie,
-): string | Record<string, unknown> {
+): string | CookieDescription {
   if (!isCookieRecord(cookie)) return new SetCookie(cookie).toString()
 
-  let described: Record<string, unknown> = { name: cookie.name }
+  let described: CookieDescription = { name: cookie.name ?? "" }
   if (Object.hasOwn(cookie, "value")) described.value = cookie.value
   for (let key of listedAttributes(cookie)) {
-    described[key] =
-      key === "expires" ? cookie.expires?.toISOString() : cookie[key]
+    assignCookieAttribute(described, key, cookie)
   }
   return described
+}
+
+function assignCookieAttribute(
+  described: CookieDescription,
+  key: AttributeKey,
+  source: CookieAttributeSource,
+) {
+  if (key === "expires") {
+    described.expires = source.expires?.toISOString()
+    return
+  }
+  if (key === "domain") described.domain = source.domain
+  if (key === "httpOnly" && source.httpOnly === true) described.httpOnly = true
+  if (key === "maxAge") described.maxAge = source.maxAge
+  if (key === "path") described.path = source.path
+  if (key === "sameSite") described.sameSite = source.sameSite
+  if (key === "secure" && source.secure === true) described.secure = true
 }
 
 export function describeSetCookie(
   cookie: SetCookie,
   expected?: ExpectedCookie,
-): string | Record<string, unknown> {
+): string | CookieDescription {
   if (expected && !isCookieRecord(expected)) return cookie.toString()
 
   let keys =
@@ -92,18 +131,17 @@ export function describeSetCookie(
       ? listedAttributes(expected)
       : attributeKeys.filter((key) => cookie[key] !== undefined)
 
-  let described: Record<string, unknown> = { name: cookie.name }
+  let described: CookieDescription = { name: cookie.name ?? "" }
   if (
     !expected ||
     !isCookieRecord(expected) ||
     Object.hasOwn(expected, "value")
   ) {
-    described.value = cookie.value
+    if (cookie.value !== undefined) described.value = cookie.value
   }
   for (let key of keys) {
     if (cookie[key] === undefined) continue
-    described[key] =
-      key === "expires" ? cookie.expires?.toISOString() : cookie[key]
+    assignCookieAttribute(described, key, cookie)
   }
   return described
 }

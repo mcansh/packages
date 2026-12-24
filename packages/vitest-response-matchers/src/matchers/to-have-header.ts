@@ -29,11 +29,10 @@ export function toHaveHeader(
     let present = headers.has(header)
     return {
       pass: present,
-      message: () => {
-        return present
+      message: () =>
+        present
           ? `Expected response header "${header}" to be absent, but it was found`
-          : `Expected response header "${header}" to be present, but it was not found`
-      },
+          : `Expected response header "${header}" to be present, but it was not found`,
       actual: headers.get(header),
       expected: undefined,
     }

@@ -1,4 +1,5 @@
-import type { JsonValue, Matcher } from "./matcher"
+import { matcherEquals, printExpected } from "./matcher.ts"
+import type { JsonValue, Matcher } from "./matcher.ts"
 
 /**
  * @example
@@ -14,7 +15,7 @@ import type { JsonValue, Matcher } from "./matcher"
  * ```
  */
 export async function toHaveJsonBody(
-  this: ThisParameterType<Matcher>,
+  this: ThisParameterType<Matcher> | void,
   response: Response,
   expected: JsonValue,
 ) {
@@ -30,8 +31,8 @@ export async function toHaveJsonBody(
 
   return {
     message: () =>
-      `Expected response to have JSON body ${this.utils.printExpected(expected)}`,
-    pass: this.equals(body, expected, this.customTesters),
+      `Expected response to have JSON body ${printExpected(this, expected)}`,
+    pass: matcherEquals(this, body, expected),
     actual: body,
     expected,
   }

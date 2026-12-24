@@ -1,5 +1,8 @@
-import { readComparableBody } from "./body"
-import type { Matcher } from "./matcher"
+import { readComparableBody } from "./body.ts"
+import { matcherEquals } from "./matcher.ts"
+import type { Matcher } from "./matcher.ts"
+
+type ThrownValue = Response | string | number | boolean | null | object
 
 /**
  * @example
@@ -18,16 +21,16 @@ import type { Matcher } from "./matcher"
  * ```
  */
 export async function toThrowResponse(
-  this: ThisParameterType<Matcher>,
-  received: () => unknown,
+  this: ThisParameterType<Matcher> | void,
+  received: () => Response | Promise<Response> | void,
   expected: Response | ResponseInit,
 ) {
-  let thrown: unknown = null
+  let thrown: ThrownValue = null
 
   try {
     await received()
-  } catch (error: unknown) {
-    thrown = error
+  } catch (error) {
+    thrown = error instanceof Response ? error : Object(error)
   }
 
   if (!(thrown instanceof Response)) {
@@ -65,7 +68,7 @@ export async function toThrowResponse(
     pass:
       thrown.status === expected.status &&
       thrown.statusText === expected.statusText &&
-      this.equals(actualBody, expectedBody, this.customTesters),
+      matcherEquals(this, actualBody, expectedBody),
     actual: {
       status: thrown.status,
       statusText: thrown.statusText,

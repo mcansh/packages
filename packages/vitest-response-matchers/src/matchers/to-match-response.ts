@@ -1,19 +1,8 @@
-import { readComparableBody } from "./body"
-import type { Matcher } from "./matcher"
+import { readComparableBody } from "./body.ts"
+import type { ComparableBody } from "./body.ts"
+import { matcherEquals } from "./matcher.ts"
+import type { Matcher } from "./matcher.ts"
 
-/**
- * @example
- * ```ts
- * import { expect, it } from "vitest"
- * import "@mcansh/vitest-response-matchers"
- * import type {} from "@mcansh/vitest-response-matchers/client"
- *
- * it("matches both the status code and status text", async () => {
- *   let response = new Response(null, { status: 200, statusText: "OK" })
- *   await expect(response).toMatchResponse({ status: 200, statusText: "OK" })
- * })
- * ```
- */
 type ResponseFields = {
   status: number
   statusText: string
@@ -83,14 +72,48 @@ function headerRecord(
   return record
 }
 
+type MatchDetails = {
+  status: number
+  statusText: string
+  headers?: Record<string, string | Array<string>>
+  body?: ComparableBody
+}
+
+function matchDetails(
+  status: number,
+  statusText: string,
+  headers: Record<string, string | Array<string>> | undefined,
+  body: ComparableBody | undefined,
+  compareHeaders: boolean,
+  compareBody: boolean,
+): MatchDetails {
+  let details: MatchDetails = { status, statusText }
+  if (compareHeaders && headers) details.headers = headers
+  if (compareBody) details.body = body ?? null
+  return details
+}
+
+/**
+ * @example
+ * ```ts
+ * import { expect, it } from "vitest"
+ * import "@mcansh/vitest-response-matchers"
+ * import type {} from "@mcansh/vitest-response-matchers/client"
+ *
+ * it("matches both the status code and status text", async () => {
+ *   let response = new Response(null, { status: 200, statusText: "OK" })
+ *   await expect(response).toMatchResponse({ status: 200, statusText: "OK" })
+ * })
+ * ```
+ */
 export async function toMatchResponse(
-  this: ThisParameterType<Matcher>,
+  this: ThisParameterType<Matcher> | void,
   received: Response,
   expected: Response | ResponseFields,
 ) {
   if (!(received instanceof Response)) {
     return {
-      message: () => `Expected a Response, but received ${typeof received}`,
+      message: () => `Expected a Response`,
       pass: false,
     }
   }
@@ -115,8 +138,7 @@ export async function toMatchResponse(
   let headersPass =
     !compareHeaders ||
     headersMatch(received.headers, expectedHeaders, isResponse(expected))
-  let bodyPass =
-    !compareBody || this.equals(actualBody, expectedBody, this.customTesters)
+  let bodyPass = !compareBody || matcherEquals(this, actualBody, expectedBody)
   let pass =
     received.status === expected.status &&
     received.statusText === expected.statusText &&
@@ -128,18 +150,22 @@ export async function toMatchResponse(
       return `Expected response to match status ${expected.status} and status text "${expected.statusText}"`
     },
     pass,
-    actual: {
-      status: received.status,
-      statusText: received.statusText,
-      ...(compareHeaders ? { headers: headerRecord(received.headers) } : {}),
-      ...(compareBody ? { body: actualBody } : {}),
-    },
-    expected: {
-      status: expected.status,
-      statusText: expected.statusText,
-      ...(compareHeaders ? { headers: headerRecord(expectedHeaders) } : {}),
-      ...(compareBody ? { body: expectedBody } : {}),
-    },
+    actual: matchDetails(
+      received.status,
+      received.statusText,
+      compareHeaders ? headerRecord(received.headers) : undefined,
+      compareBody ? actualBody : undefined,
+      compareHeaders,
+      compareBody,
+    ),
+    expected: matchDetails(
+      expected.status,
+      expected.statusText,
+      compareHeaders ? headerRecord(expectedHeaders) : undefined,
+      compareBody ? expectedBody : undefined,
+      compareHeaders,
+      compareBody,
+    ),
   }
 }
 
@@ -182,13 +208,13 @@ if (import.meta.vitest) {
         new Response(null, {
           status: 200,
           statusText: "OK",
-          headers: { "x-request-id": "abc" },
+          headers: { "X-Request-Id": "abc" },
         }),
       ).toMatchResponse(
         new Response(null, {
           status: 200,
           statusText: "OK",
-          headers: { "x-request-id": "xyz" },
+          headers: { "X-Request-Id": "xyz" },
         }),
       ),
     ).rejects.toThrow()
@@ -207,12 +233,12 @@ if (import.meta.vitest) {
       new Response("hello", {
         status: 201,
         statusText: "Created",
-        headers: { "x-request-id": "abc" },
+        headers: { "X-Request-Id": "abc" },
       }),
     ).toMatchResponse({
       status: 201,
       statusText: "Created",
-      headers: { "x-request-id": "abc" },
+      headers: { "X-Request-Id": "abc" },
       body: "hello",
     })
   })

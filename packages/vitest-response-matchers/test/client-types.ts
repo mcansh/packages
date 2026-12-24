@@ -1,8 +1,8 @@
 import { expect, expectTypeOf } from "vitest"
 
-import "../dist/client"
+import "../dist/client.d.mts"
 
-let response = new Response()
+const response = new Response()
 expectTypeOf(expect(response).toHaveStatus(200)).toEqualTypeOf<void>()
 expectTypeOf(
   expect(response).toHaveCookie({

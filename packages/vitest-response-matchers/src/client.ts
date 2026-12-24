@@ -56,7 +56,7 @@ declare namespace matchers {
 declare module "vitest" {
   interface Assertion<T = any> extends matchers.CustomResponseMatchers<
     any,
-    T
+    void
   > {}
   interface AsymmetricMatchersContaining extends matchers.CustomResponseMatchers<
     any,

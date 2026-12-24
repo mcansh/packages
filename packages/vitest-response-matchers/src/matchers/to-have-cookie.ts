@@ -6,10 +6,25 @@ import {
   describeSetCookie,
   isCookieRecord,
   responseHeaders,
-  type ExpectedCookie,
-} from "./cookie"
-import type { MatcherResult } from "./matcher"
+} from "./cookie.ts"
+import type { ExpectedCookie } from "./cookie.ts"
+import type { MatcherResult } from "./matcher.ts"
 
+/**
+ * @example
+ * ```ts
+ * import { expect, it } from "vitest"
+ * import "@mcansh/vitest-response-matchers"
+ * import type {} from "@mcansh/vitest-response-matchers/client"
+ *
+ * it("sets the session cookie", () => {
+ *   let response = new Response(null, {
+ *     headers: { "Set-Cookie": "session=abc; Path=/" },
+ *   })
+ *   expect(response).toHaveCookie({ name: "session", value: "abc" })
+ * })
+ * ```
+ */
 export function toHaveCookie(
   response: Response | ResponseInit,
   expected: ExpectedCookie,
@@ -45,14 +60,14 @@ if (import.meta.vitest) {
 
   it("matches a cookie object by name and value", () => {
     expect({
-      headers: { "set-cookie": "session=abc; Path=/; HttpOnly" },
+      headers: { "Set-Cookie": "session=abc; Path=/; HttpOnly" },
     }).toHaveCookie({ name: "session", value: "abc" })
   })
 
   it("rejects a different cookie value", () => {
     expect(() => {
       expect({
-        headers: { "set-cookie": "session=abc; Path=/" },
+        headers: { "Set-Cookie": "session=abc; Path=/" },
       }).toHaveCookie({ name: "session", value: "xyz" })
     }).toThrow("xyz")
   })
@@ -68,14 +83,14 @@ if (import.meta.vitest) {
 
   it("matches a cookie by name when value is omitted", () => {
     expect({
-      headers: { "set-cookie": "session=abc; Path=/; HttpOnly" },
+      headers: { "Set-Cookie": "session=abc; Path=/; HttpOnly" },
     }).toHaveCookie({ name: "session" })
   })
 
   it("matches listed cookie attributes", () => {
     expect({
       headers: {
-        "set-cookie":
+        "Set-Cookie":
           "session=abc; Domain=example.com; Path=/admin; Max-Age=60; Secure; HttpOnly; SameSite=Lax",
       },
     }).toHaveCookie({
@@ -93,7 +108,7 @@ if (import.meta.vitest) {
   it("rejects a different path", () => {
     expect(() => {
       expect({
-        headers: { "set-cookie": "session=abc; Path=/" },
+        headers: { "Set-Cookie": "session=abc; Path=/" },
       }).toHaveCookie({ name: "session", value: "abc", path: "/admin" })
     }).toThrow("path")
   })
@@ -101,7 +116,7 @@ if (import.meta.vitest) {
   it("matches an expiration date", () => {
     expect({
       headers: {
-        "set-cookie": "session=abc; Expires=Wed, 21 Oct 2015 07:28:00 GMT",
+        "Set-Cookie": "session=abc; Expires=Wed, 21 Oct 2015 07:28:00 GMT",
       },
     }).toHaveCookie({
       name: "session",
@@ -114,7 +129,7 @@ if (import.meta.vitest) {
     expect(() => {
       expect({
         headers: {
-          "set-cookie": "session=abc; Expires=Wed, 21 Oct 2015 07:28:00 GMT",
+          "Set-Cookie": "session=abc; Expires=Wed, 21 Oct 2015 07:28:00 GMT",
         },
       }).toHaveCookie({
         name: "session",
@@ -126,13 +141,13 @@ if (import.meta.vitest) {
 
   it("matches a Set-Cookie string after normalization", () => {
     expect({
-      headers: { "set-cookie": "session=abc; Path=/; HttpOnly" },
+      headers: { "Set-Cookie": "session=abc; Path=/; HttpOnly" },
     }).toHaveCookie("session=abc;path=/;httponly")
   })
 
   it("rejects a Set-Cookie string when another attribute differs", () => {
     let result = toHaveCookie(
-      { headers: { "set-cookie": "session=abc; Path=/; HttpOnly" } },
+      { headers: { "Set-Cookie": "session=abc; Path=/; HttpOnly" } },
       "session=abc; Path=/",
     )
 
