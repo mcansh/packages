@@ -89,9 +89,24 @@ function matchDetails(
 ): MatchDetails {
   let details: MatchDetails = { status, statusText }
   if (compareHeaders && headers) details.headers = headers
-  if (compareBody) details.body = body ?? null
+  if (compareBody) details.body = body
   return details
 }
+
+type MatchResponseResult = Promise<
+  | {
+      message: () => string
+      pass: boolean
+      actual?: undefined
+      expected?: undefined
+    }
+  | {
+      message(): string
+      pass: boolean
+      actual: MatchDetails
+      expected: MatchDetails
+    }
+>
 
 /**
  * @example
@@ -115,6 +130,15 @@ function matchDetails(
  * })
  * ```
  */
+export async function toMatchResponse(
+  received: Response,
+  expected: Response | ResponseFields,
+): MatchResponseResult
+export async function toMatchResponse(
+  this: ThisParameterType<Matcher> | void,
+  received: Response,
+  expected: Response | ResponseFields,
+): MatchResponseResult
 export async function toMatchResponse(
   this: ThisParameterType<Matcher> | void,
   received: Response,
@@ -234,6 +258,88 @@ if (import.meta.vitest) {
       Response.json({ b: 2, a: 1 }, { status: 200, statusText: "OK" }),
     ).toMatchResponse(
       Response.json({ a: 1, b: 2 }, { status: 200, statusText: "OK" }),
+    )
+  })
+
+  it("matches set-cookie headers regardless of order", async () => {
+    let received = new Headers()
+    received.append("Set-Cookie", "b=2; Path=/")
+    received.append("Set-Cookie", "a=1; Path=/")
+    let expected = new Headers()
+    expected.append("Set-Cookie", "a=1; Path=/")
+    expected.append("Set-Cookie", "b=2; Path=/")
+
+    await expect(
+      new Response(null, { status: 200, statusText: "OK", headers: received }),
+    ).toMatchResponse(
+      new Response(null, { status: 200, statusText: "OK", headers: expected }),
+    )
+  })
+
+  it("rejects a response with different set-cookie headers", async () => {
+    await expect(
+      expect(
+        new Response(null, {
+          status: 200,
+          statusText: "OK",
+          headers: { "Set-Cookie": "session=abc; Path=/" },
+        }),
+      ).toMatchResponse(
+        new Response(null, {
+          status: 200,
+          statusText: "OK",
+          headers: { "Set-Cookie": "session=xyz; Path=/" },
+        }),
+      ),
+    ).rejects.toThrow()
+  })
+
+  it("rejects a response that gained a set-cookie header", async () => {
+    await expect(
+      expect(
+        new Response(null, { status: 200, statusText: "OK" }),
+      ).toMatchResponse(
+        new Response(null, {
+          status: 200,
+          statusText: "OK",
+          headers: { "Set-Cookie": "session=abc; Path=/" },
+        }),
+      ),
+    ).rejects.toThrow()
+  })
+
+  it("rejects a response that is missing a set-cookie header", async () => {
+    await expect(
+      expect(
+        new Response(null, {
+          status: 200,
+          statusText: "OK",
+          headers: { "Set-Cookie": "session=abc; Path=/" },
+        }),
+      ).toMatchResponse(new Response(null, { status: 200, statusText: "OK" })),
+    ).rejects.toThrow()
+  })
+
+  it("compares a body with no content type as text", async () => {
+    let received = new Response("hello", { status: 200, statusText: "OK" })
+    let expected = new Response("hello", { status: 200, statusText: "OK" })
+    received.headers.delete("Content-Type")
+    expected.headers.delete("Content-Type")
+    await expect(received).toMatchResponse(expected)
+  })
+
+  it("compares an invalid JSON body as text", async () => {
+    let received = new Response("{", {
+      status: 200,
+      statusText: "OK",
+      headers: { "Content-Type": "application/json" },
+    })
+    await expect(received).toMatchResponse(
+      new Response("{", {
+        status: 200,
+        statusText: "OK",
+        headers: { "Content-Type": "application/json" },
+      }),
     )
   })
 

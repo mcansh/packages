@@ -1,4 +1,5 @@
 import { toHaveJsonBody } from "@mcansh/vitest-response-matchers/matchers"
+import * as matchers from "@mcansh/vitest-response-matchers/matchers"
 import "@mcansh/vitest-response-matchers/client"
 import { expect } from "vitest"
 
@@ -19,6 +20,14 @@ expect(response).toHaveJsonBody(42)
 expect(response).toHaveJsonBody("hello")
 void toHaveJsonBody(response, payload)
 void toHaveJsonBody(response, items)
+void matchers.toHaveJsonBody(response, payload)
+void matchers.toMatchResponse(response, { status: 200, statusText: "OK" })
+void matchers.toThrowResponse(
+  () => {
+    throw new Error("missing")
+  },
+  { status: 404 },
+)
 
 // @ts-expect-error -- undefined is not a top-level JSON value.
 expect(response).toHaveJsonBody(undefined)

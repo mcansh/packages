@@ -1,5 +1,21 @@
-import { matcherEquals, printExpected } from "./matcher.ts"
+import { jsonEquals } from "./json-equals.ts"
+import { printExpected } from "./matcher.ts"
 import type { JsonValue, Matcher } from "./matcher.ts"
+
+type JsonBodyResult = Promise<
+  | {
+      message: () => string
+      actual: never
+      pass: boolean
+      expected?: undefined
+    }
+  | {
+      message: () => string
+      pass: boolean
+      actual: any
+      expected: JsonValue
+    }
+>
 
 /**
  * @example
@@ -14,6 +30,15 @@ import type { JsonValue, Matcher } from "./matcher.ts"
  * })
  * ```
  */
+export async function toHaveJsonBody(
+  response: Response,
+  expected: JsonValue,
+): JsonBodyResult
+export async function toHaveJsonBody(
+  this: ThisParameterType<Matcher> | void,
+  response: Response,
+  expected: JsonValue,
+): JsonBodyResult
 export async function toHaveJsonBody(
   this: ThisParameterType<Matcher> | void,
   response: Response,
@@ -32,7 +57,7 @@ export async function toHaveJsonBody(
   return {
     message: () =>
       `Expected response to have JSON body ${printExpected(this, expected)}`,
-    pass: matcherEquals(this, body, expected),
+    pass: jsonEquals(this, body, expected),
     actual: body,
     expected,
   }
@@ -69,6 +94,16 @@ if (import.meta.vitest) {
     await expect(Response.json({ count: 2 })).toHaveJsonBody({
       count: expect.any(Number),
     })
+  })
+
+  it("matches a payload through toJSON", async () => {
+    let payload = {
+      message: "Hello, world!",
+      toJSON() {
+        return { message: "Hello, world!" }
+      },
+    }
+    await expect(Response.json(payload)).toHaveJsonBody(payload)
   })
 
   it("rejects different values and array order", async () => {

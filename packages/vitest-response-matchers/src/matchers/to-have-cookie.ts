@@ -113,6 +113,14 @@ if (import.meta.vitest) {
     }).toThrow("path")
   })
 
+  it("rejects a listed attribute the cookie does not set", () => {
+    expect(() => {
+      expect({
+        headers: { "Set-Cookie": "session=abc" },
+      }).toHaveCookie({ name: "session", value: "abc", path: "/admin" })
+    }).toThrow("path")
+  })
+
   it("matches an expiration date", () => {
     expect({
       headers: {

@@ -1,8 +1,56 @@
 import { readComparableBody } from "./body.ts"
+import type { ComparableBody } from "./body.ts"
 import { matcherEquals } from "./matcher.ts"
 import type { Matcher } from "./matcher.ts"
 
-type ThrownValue = Response | string | number | boolean | null | object
+type ThrownValue =
+  | null
+  | undefined
+  | boolean
+  | number
+  | string
+  | bigint
+  | symbol
+  | object
+
+type ResponseCallback = () => ThrownValue | Promise<ThrownValue>
+
+type ThrowResponseResult = Promise<
+  | {
+      message: () => string
+      pass: boolean
+      actual: ThrownValue
+      expected: string
+    }
+  | {
+      message: () => string
+      pass: boolean
+      actual: {
+        status: number
+        statusText: string
+        body?: undefined
+      }
+      expected: {
+        status: number
+        statusText: string
+        body?: undefined
+      }
+    }
+  | {
+      message: () => string
+      pass: boolean
+      actual: {
+        status: number
+        statusText: string
+        body: ComparableBody
+      }
+      expected: {
+        status: number
+        statusText: string
+        body: ComparableBody
+      }
+    }
+>
 
 /**
  * @example
@@ -23,8 +71,17 @@ type ThrownValue = Response | string | number | boolean | null | object
  * ```
  */
 export async function toThrowResponse(
+  received: ResponseCallback,
+  expected: Response | ResponseInit,
+): ThrowResponseResult
+export async function toThrowResponse(
   this: ThisParameterType<Matcher> | void,
-  received: () => Response | Promise<Response> | void,
+  received: ResponseCallback,
+  expected: Response | ResponseInit,
+): ThrowResponseResult
+export async function toThrowResponse(
+  this: ThisParameterType<Matcher> | void,
+  received: ResponseCallback,
   expected: Response | ResponseInit,
 ) {
   let thrown: ThrownValue = null
@@ -32,7 +89,8 @@ export async function toThrowResponse(
   try {
     await received()
   } catch (error) {
-    thrown = error instanceof Response ? error : Object(error)
+    // SAFETY: A thrown JavaScript value is one of the ThrownValue cases.
+    thrown = error as ThrownValue
   }
 
   if (!(thrown instanceof Response)) {
@@ -124,6 +182,14 @@ if (import.meta.vitest) {
     await expect(() => {
       throw new Response("Internal Server Error", { status: 500 })
     }).toThrowResponse(expected)
+  })
+
+  it("rejects a thrown response with a different status", async () => {
+    await expect(
+      expect(() => {
+        throw new Response("Internal Server Error", { status: 500 })
+      }).toThrowResponse({ status: 404, statusText: "Not Found" }),
+    ).rejects.toThrow("Expected to throw a Response")
   })
 
   it("rejects a thrown response with a different body", async () => {

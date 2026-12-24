@@ -92,4 +92,13 @@ if (import.meta.vitest) {
       expect(new Response("Hello, world!")).toHaveHeader("x-cache-hit")
     }).toThrow("to be present")
   })
+
+  it("reports a present header when absence is expected", () => {
+    let response = new Response("Hello, world!", {
+      headers: { "X-Custom-Header": "custom-value" },
+    })
+    expect(() => {
+      expect(response).not.toHaveHeader("x-custom-header")
+    }).toThrow("to be absent")
+  })
 }
