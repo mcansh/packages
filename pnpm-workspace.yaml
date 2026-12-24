@@ -21,7 +21,7 @@ catalog:
   tsdown: ^0.23.12
   type-fest: ^6.0.3
   typescript: ^7.1.2
-  vitest: ^5.1.2
+  vitest: ^4.1.11
 
 overrides:
   '@mcansh/create-temporary-files': workspace:*
