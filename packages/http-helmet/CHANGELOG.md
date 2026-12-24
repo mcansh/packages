@@ -1,5 +1,44 @@
 # @mcansh/http-helmet
 
+## 1.0.0
+
+### Major Changes
+
+- e18c421: Require Node.js 22 or newer and update type-fest to v6. Header policy types that re-export type-fest helpers may change. Consumers of those declarations need TypeScript 6 or newer, `strict`, and `exactOptionalPropertyTypes`.
+
+### Minor Changes
+
+- 4e36f69: `createNonce()` now returns 16 random bytes encoded as Base64. Treat the result as an opaque string. Decoding it no longer yields a UUID.
+
+  Use `mergeHeaders.withOptions({ appendCsp: true }, ...sources)` to retain multiple enforced and report-only CSP policies. Default merging stays unchanged.
+
+  Mark `X-XSS-Protection` as deprecated and document `X-DNS-Prefetch-Control` as nonstandard. Both remain available.
+
+- 4e36f69: Support ordered `Referrer-Policy` fallbacks and `noopener-allow-popups` for `Cross-Origin-Opener-Policy`.
+
+  Add the experimental CSP `webrtc` directive and export `TRUSTED_TYPES_EVAL`, `UNSAFE_ALLOW_REDIRECTS`, `REPORT_SHA256`, `REPORT_SHA384`, `REPORT_SHA512`, and `UNSAFE_WEBTRANSPORT_HASHES`.
+
+- 4e36f69: Add `Reporting-Endpoints` and report-only headers for opener, embedder and permissions policies. Use `reportTo` to associate each policy or feature with an endpoint.
+- e18c421: Verify published package entry points on their minimum Node.js runtimes.
+
+  Bundle change-case into http-helmet's ESM and CommonJS builds.
+
+- 4e36f69: Make HSTS preload opt-in. The `true` shorthand keeps its 180-day lifetime and includes subdomains. Reject invalid `maxAge` values and duplicate Permissions-Policy features after normalizing their names.
+- bd64fa1: Add `removeInsecureHeaders` to remove server-identifying response headers maintained by the OWASP Secure Headers Project.
+
+### Patch Changes
+
+- 4e36f69: Allow `createSecureHeaders` to send `Content-Security-Policy` and `Content-Security-Policy-Report-Only` together so callers can monitor a new policy while enforcing the current one.
+- 4e36f69: Allow an empty `sandbox` array to emit a bare directive. Reject conflicting `'none'` sources, invalid Trusted Types settings and `reportTo` values that do not identify a single endpoint.
+
+  Reject unquoted CSP source keywords regardless of capitalization.
+
+- 4e36f69: Require quotes around `strict-dynamic`, `unsafe-hashes`, `wasm-unsafe-eval`, and `report-sample` in CSP source lists. Allow unquoted keyword names in reporting and Trusted Types directives. Reject duplicate camelCase and kebab-case directives even when the first value is `false`.
+- 4e36f69: Remove the unused `react-dom` peer and `source` field. React remains optional with a simplified `>=18` range. Update the Permissions-Policy documentation.
+- 4e36f69: Improve tree-shaking so bundlers can drop unused CSP validation code when importing individual helpers or keyword constants.
+- 3d177ab: Remove the Node.js Buffer dependency from createNonce by using native Uint8Array Base64 encoding when available, with a btoa fallback for older runtimes.
+- a713b08: Update the insecure response headers list from the OWASP Secure Headers Project.
+
 ## 0.13.2
 
 ### Patch Changes
