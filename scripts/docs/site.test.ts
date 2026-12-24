@@ -9,12 +9,23 @@ function readPage(url: string) {
   return readFileSync(join("public/dev", url, "index.html"), "utf8")
 }
 
+function textContent(html: string) {
+  let text = ""
+  let inTag = false
+  for (let char of html) {
+    if (!inTag && char === "<") inTag = true
+    else if (inTag && char === ">") inTag = false
+    else if (!inTag) text += char
+  }
+  return text
+}
+
 test("the API index links to packages and their exports", () => {
   assert.ok(readPage("/api/").includes('href="/api/url/"'))
   assert.ok(readPage("/api/url/").includes('href="/api/url/class/UrlBuilder/"'))
   let html = readPage("/api/http-helmet/function/createSecureHeaders/")
   let main = html.split('<main id="content">')[1]
-  assert.match(main.replace(/<[^>]+>/g, ""), /function createSecureHeaders\(/)
+  assert.match(textContent(main), /function createSecureHeaders\(/)
   assert.ok(main.includes('href="/api/http-helmet/type/CreateSecureHeaders/"'))
 })
 
@@ -53,6 +64,6 @@ test("code blocks include light and dark syntax colors and escape JSX", () => {
   let example = html.split('<code class="language-tsx">')[1].split("</code>")[0]
   let colors = new Set(example.match(/light-dark\(#[\da-f]+,#[\da-f]+\)/gi))
   assert.ok(colors.size > 1)
-  assert.match(example.replace(/<[^>]+>/g, ""), /&lt;NonceProvider nonce=/)
+  assert.match(textContent(example), /&lt;NonceProvider nonce=/)
   assert.doesNotMatch(example, /<script/)
 })
