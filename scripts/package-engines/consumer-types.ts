@@ -28,6 +28,10 @@ void matchers.toThrowResponse(
   },
   { status: 404 },
 )
+const voidCallback: () => void = () => {
+  throw new Error("missing")
+}
+void matchers.toThrowResponse(voidCallback, { status: 404 })
 
 // @ts-expect-error -- undefined is not a top-level JSON value.
 expect(response).toHaveJsonBody(undefined)

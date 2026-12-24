@@ -6,6 +6,7 @@ import type { Matcher } from "./matcher.ts"
 type ThrownValue =
   | null
   | undefined
+  | void
   | boolean
   | number
   | string

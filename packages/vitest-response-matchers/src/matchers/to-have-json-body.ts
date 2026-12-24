@@ -96,6 +96,15 @@ if (import.meta.vitest) {
     })
   })
 
+  it("does not match a non-finite JSON number to null", async () => {
+    let response = new Response('{"value":1e400}', {
+      headers: { "Content-Type": "application/json" },
+    })
+    await expect(
+      expect(response).toHaveJsonBody({ value: null }),
+    ).rejects.toThrow()
+  })
+
   it("matches a payload through toJSON", async () => {
     let payload = {
       message: "Hello, world!",

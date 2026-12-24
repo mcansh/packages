@@ -11,16 +11,11 @@ export function jsonEquals(
     return context.equals(actual, expected, context.customTesters)
   }
 
-  let serializedActual = serializeJson(actual)
   let serializedExpected = serializeJson(expected)
   if (context?.equals) {
-    return context.equals(
-      serializedActual,
-      serializedExpected,
-      context.customTesters,
-    )
+    return context.equals(actual, serializedExpected, context.customTesters)
   }
-  return isDeepStrictEqual(serializedActual, serializedExpected)
+  return isDeepStrictEqual(actual, serializedExpected)
 }
 
 function isJsonObject(value: JsonValue): value is object {

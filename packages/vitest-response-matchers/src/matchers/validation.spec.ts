@@ -66,6 +66,15 @@ it("keeps a JSON expectation whose toJSON result is undefined", async () => {
   expect(result.pass).toBe(false)
 })
 
+it("does not treat a non-finite JSON number as null", async () => {
+  let response = new Response('{"value":1e400}', {
+    headers: { "Content-Type": "application/json" },
+  })
+  let result = await toHaveJsonBody(response, { value: null })
+  expect(result.pass).toBe(false)
+  expect(result.actual).toEqual({ value: Infinity })
+})
+
 it("compares standalone JSON expectations through toJSON", async () => {
   let payload = {
     ok: true,
