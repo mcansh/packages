@@ -2,7 +2,7 @@ import type { PublicContentSecurityPolicy } from "./rules/content-security-polic
 import { createContentSecurityPolicy } from "./rules/content-security-policy.js"
 import type { PermissionsPolicy } from "./rules/permissions.js"
 import { createPermissionsPolicy } from "./rules/permissions.js"
-import type { ReportablePolicy, ReportingEndpoints } from "./rules/reporting.js"
+import type { ReportingEndpoints } from "./rules/reporting.js"
 import {
   serializeCrossOriginPolicy,
   serializeReportingEndpoints,
@@ -132,6 +132,10 @@ export type XSSProtection = "0" | "1" | "1; mode=block" | `1; report=${string}`
  *     reportTo: ["csp"],
  *   },
  *   "Reporting-Endpoints": { csp: "/csp-reports" },
+ *   "Cross-Origin-Opener-Policy-Report-Only": {
+ *     value: "same-origin",
+ *     reportTo: "csp",
+ *   },
  *   "X-Frame-Options": "DENY",
  * }
  * createSecureHeaders(options)
@@ -194,8 +198,12 @@ export type CreateSecureHeaders = {
    * The HTTP Cross-Origin-Opener-Policy (COOP) response header allows you to ensure a top-level document does not share a browsing context group with cross-origin documents.
    * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy
    */
-  "Cross-Origin-Opener-Policy"?: ReportablePolicy<CrossOriginOpenerPolicy>
-  "Cross-Origin-Opener-Policy-Report-Only"?: ReportablePolicy<CrossOriginOpenerPolicy>
+  "Cross-Origin-Opener-Policy"?:
+    | CrossOriginOpenerPolicy
+    | { value: CrossOriginOpenerPolicy; reportTo: string }
+  "Cross-Origin-Opener-Policy-Report-Only"?:
+    | CrossOriginOpenerPolicy
+    | { value: CrossOriginOpenerPolicy; reportTo: string }
 
   /**
    * @deprecated Legacy browser filter. Prefer Content-Security-Policy.
@@ -207,8 +215,12 @@ export type CreateSecureHeaders = {
    * The HTTP Cross-Origin-Embedder-Policy (COEP) response header configures embedding cross-origin resources into the document.
    * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Embedder-Policy
    */
-  "Cross-Origin-Embedder-Policy"?: ReportablePolicy<CrossOriginEmbedderPolicy>
-  "Cross-Origin-Embedder-Policy-Report-Only"?: ReportablePolicy<CrossOriginEmbedderPolicy>
+  "Cross-Origin-Embedder-Policy"?:
+    | CrossOriginEmbedderPolicy
+    | { value: CrossOriginEmbedderPolicy; reportTo: string }
+  "Cross-Origin-Embedder-Policy-Report-Only"?:
+    | CrossOriginEmbedderPolicy
+    | { value: CrossOriginEmbedderPolicy; reportTo: string }
 
   /**
    * Cross-Origin Resource Policy is a policy set by the Cross-Origin-Resource-Policy HTTP header that lets websites and applications opt in to protection against certain requests from other origins (such as those issued with elements like <script> and <img>), to mitigate speculative side-channel attacks, like Spectre, as well as Cross-Site Script Inclusion attacks.

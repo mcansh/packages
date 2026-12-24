@@ -85,7 +85,7 @@ export type PublicContentSecurityPolicy = Parameters<
  *   reportTo: ["csp"],
  *   sandbox: [],
  * })
- * // "sandbox; default-src 'self'; frame-ancestors 'none'; report-to csp"
+ * // "default-src 'self'; frame-ancestors 'none'; report-to csp; sandbox"
  * ```
  */
 export function createContentSecurityPolicy(
