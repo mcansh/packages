@@ -1,2 +1,2 @@
-export { createTemporaryFiles } from "./lib";
-export type { TemporaryFile } from "./lib";
+export { createTemporaryFiles } from "./lib.ts"
+export type { TemporaryFile } from "./lib.ts"

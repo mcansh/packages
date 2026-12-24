@@ -1,57 +1,58 @@
+import { PassThrough } from "node:stream"
+
 import {
   createNonce,
   createSecureHeaders,
   mergeHeaders,
   removeInsecureHeaders,
-} from "@mcansh/http-helmet";
-import { NonceProvider } from "@mcansh/http-helmet/react";
-import { createReadableStreamFromReadable } from "@react-router/node";
-import { isbot } from "isbot";
-import { PassThrough } from "node:stream";
-import type { RenderToPipeableStreamOptions } from "react-dom/server";
-import { renderToPipeableStream } from "react-dom/server";
-import type { AppLoadContext, EntryContext } from "react-router";
-import { ServerRouter } from "react-router";
+} from "@mcansh/http-helmet"
+import { NonceProvider } from "@mcansh/http-helmet/react"
+import { createReadableStreamFromReadable } from "@react-router/node"
+import { isbot } from "isbot"
+import type { RenderToPipeableStreamOptions } from "react-dom/server"
+import { renderToPipeableStream } from "react-dom/server"
+import type { EntryContext, RouterContextProvider } from "react-router"
+import { ServerRouter } from "react-router"
 
-const ABORT_DELAY = 5_000;
+const ABORT_DELAY = 5_000
 
 export default function handleRequest(
   request: Request,
   responseStatusCode: number,
   responseHeaders: Headers,
   routerContext: EntryContext,
-  _loadContext: AppLoadContext,
+  _loadContext: RouterContextProvider,
 ) {
-  const nonce = createNonce();
-  const secureHeaders = createSecureHeaders({
+  let nonce = createNonce()
+  let secureHeaders = createSecureHeaders({
     "Content-Security-Policy": {
       "script-src": ["'self'", `'nonce-${nonce}'`],
     },
-  });
+  })
 
   return new Promise((resolve, reject) => {
-    let shellRendered = false;
-    let userAgent = request.headers.get("user-agent");
+    let shellRendered = false
+    let userAgent = request.headers.get("User-Agent")
 
     // Ensure requests from bots and SPA Mode renders wait for all content to load before responding
     // https://react.dev/reference/react-dom/server/renderToPipeableStream#waiting-for-all-content-to-load-for-crawlers-and-static-generation
     let readyOption: keyof RenderToPipeableStreamOptions =
       (userAgent && isbot(userAgent)) || routerContext.isSpaMode
         ? "onAllReady"
-        : "onShellReady";
+        : "onShellReady"
 
-    const { pipe, abort } = renderToPipeableStream(
+    let { pipe, abort } = renderToPipeableStream(
       <NonceProvider nonce={nonce}>
         <ServerRouter context={routerContext} url={request.url} nonce={nonce} />
       </NonceProvider>,
       {
         nonce,
         [readyOption]() {
-          shellRendered = true;
-          const body = new PassThrough();
-          const stream = createReadableStreamFromReadable(body);
+          shellRendered = true
+          let body = new PassThrough()
+          let stream = createReadableStreamFromReadable(body)
 
-          responseHeaders.set("Content-Type", "text/html");
+          responseHeaders.set("Content-Type", "text/html")
 
           resolve(
             new Response(stream, {
@@ -61,22 +62,22 @@ export default function handleRequest(
               ),
               status: responseStatusCode,
             }),
-          );
+          )
 
-          pipe(body);
+          pipe(body)
         },
-        onShellError(error: unknown) {
-          reject(error);
+        onShellError(error) {
+          reject(error)
         },
-        onError(error: unknown) {
-          responseStatusCode = 500;
+        onError(error) {
+          responseStatusCode = 500
           if (shellRendered) {
-            console.error(error);
+            console.error(error)
           }
         },
       },
-    );
+    )
 
-    setTimeout(abort, ABORT_DELAY);
-  });
+    setTimeout(abort, ABORT_DELAY)
+  })
 }
