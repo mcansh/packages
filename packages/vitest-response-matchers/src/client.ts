@@ -54,10 +54,9 @@ declare namespace matchers {
 }
 
 declare module "vitest" {
-  interface Assertion<T = any> extends matchers.CustomResponseMatchers<
-    any,
-    void
-  > {}
+  // Vitest 3/4 declare Assertion<T>; Vitest 5 declares Assertion<R, T>.
+  // All parameters have defaults, so omit them in the augmentation.
+  interface Assertion extends matchers.CustomResponseMatchers<any, void> {}
   interface AsymmetricMatchersContaining extends matchers.CustomResponseMatchers<
     any,
     any

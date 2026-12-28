@@ -4,6 +4,9 @@ Response assertion matchers for vitest
 
 ## Installation
 
+Supports Vitest 3.2.4+, 4.x, and 5.x. Use a Node.js version supported by
+your installed Vitest version (Vitest 5 requires Node.js 22.12+).
+
 ```shell
 npm install @mcansh/vitest-response-matchers
 ```

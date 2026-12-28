@@ -19,3 +19,5 @@ node node_modules/typescript/bin/tsc --project tsconfig.json
 ```
 
 CI runs these commands on Linux, macOS, and Windows after downloading the packed fixtures from the build job. Packages whose engines exclude a runtime are omitted from that consumer, and `runtime.test.mjs` skips the entry-point checks for those omitted packages. The consumer installs Vitest 3.2.4 whenever the workspace Vitest version is outside the packed matchers peer range, and also on early Node 20, where Vitest 5 cannot run.
+
+The preparation command also creates `vitest/<version>` consumers for the supported matcher peer majors. On Node 24, enter one of these directories, install with `npm install --ignore-scripts --engine-strict --strict-peer-deps --no-audit --no-fund`, run the registration test, and run `tsc --project tsconfig.json` using the installed TypeScript. These consumers check the packed declarations with `skipLibCheck: false`.
