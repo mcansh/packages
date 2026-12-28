@@ -30,9 +30,10 @@ export class HibpError extends TaggedError("HibpError")<{
  * ```ts
  * import { pwnedPassword } from "@mcansh/hibp"
  *
+ * let controller = new AbortController()
  * let result = await pwnedPassword(password, {
  *   timeoutMs: 2000,
- *   signal: AbortSignal.timeout(2000),
+ *   signal: controller.signal,
  * })
  * ```
  */
