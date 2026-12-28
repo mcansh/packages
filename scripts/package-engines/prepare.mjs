@@ -75,12 +75,10 @@ for (let version of versions) {
     dependencies[pkg.name] = `file:./packages/${pkg.filename}`
   }
 
-  // The packed matchers peer is Vitest 3. Workspace Vitest 5 cannot be installed beside it.
   let modernVitest =
     semver.satisfies(version, workspaceVitest.engines.node) &&
     semver.satisfies(workspaceVitest.version, matchersVitest)
   dependencies.vitest = modernVitest ? workspaceVitest.version : "3.2.4"
-  // Pin Vitest 3's Vite peer to a release that supports early Node 20.
   if (!modernVitest) dependencies.vite = "6.4.3"
   // Exercise the minimum TypeScript version supported by http-helmet declarations.
   dependencies.typescript = "5.9.3"
@@ -102,7 +100,6 @@ for (let version of versions) {
   for (let fixture of [
     "runtime.test.mjs",
     "registration.test.mjs",
-    "consumer-types.ts",
     "tsconfig.json",
     "vitest.config.mjs",
   ]) {
@@ -110,6 +107,18 @@ for (let version of versions) {
       path.join(import.meta.dirname, fixture),
       path.join(directory, fixture),
     )
+  }
+  let matchersInstalled = Object.hasOwn(
+    dependencies,
+    "@mcansh/vitest-response-matchers",
+  )
+  if (matchersInstalled) {
+    copyFileSync(
+      path.join(import.meta.dirname, "consumer-types.ts"),
+      path.join(directory, "consumer-types.ts"),
+    )
+  } else {
+    writeFileSync(path.join(directory, "consumer-types.ts"), "export {}\n")
   }
   console.log(
     `Prepared Node ${version}: ${Object.keys(dependencies)

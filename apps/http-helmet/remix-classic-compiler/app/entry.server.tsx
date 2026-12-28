@@ -6,11 +6,11 @@ import {
   mergeHeaders,
 } from "@mcansh/http-helmet"
 import { NonceProvider } from "@mcansh/http-helmet/react"
-import type { AppLoadContext, EntryContext } from "@remix-run/node"
-import { createReadableStreamFromReadable } from "@remix-run/node"
-import { RemixServer } from "@remix-run/react"
+import { createReadableStreamFromReadable } from "@react-router/node"
 import { isbot } from "isbot"
 import { renderToPipeableStream } from "react-dom/server"
+import type { EntryContext, RouterContextProvider } from "react-router"
+import { ServerRouter } from "react-router"
 
 const ABORT_DELAY = 5_000
 
@@ -18,8 +18,8 @@ export default function handleRequest(
   request: Request,
   responseStatusCode: number,
   responseHeaders: Headers,
-  remixContext: EntryContext,
-  _loadContext: AppLoadContext,
+  routerContext: EntryContext,
+  _loadContext: RouterContextProvider,
 ) {
   let callback = isbot(request.headers.get("User-Agent"))
     ? "onAllReady"
@@ -46,11 +46,7 @@ export default function handleRequest(
     let shellRendered = false
     let { pipe, abort } = renderToPipeableStream(
       <NonceProvider nonce={nonce}>
-        <RemixServer
-          context={remixContext}
-          url={request.url}
-          abortDelay={ABORT_DELAY}
-        />
+        <ServerRouter context={routerContext} url={request.url} nonce={nonce} />
       </NonceProvider>,
       {
         nonce,
@@ -75,9 +71,6 @@ export default function handleRequest(
         },
         onError(error) {
           responseStatusCode = 500
-          // Log streaming rendering errors from inside the shell.  Don't log
-          // errors encountered during initial shell rendering since they'll
-          // reject and get logged in handleDocumentRequest.
           if (shellRendered) {
             console.error(error)
           }

@@ -18,4 +18,4 @@ node node_modules/vitest/vitest.mjs run registration.test.mjs
 node node_modules/typescript/bin/tsc --project tsconfig.json
 ```
 
-CI runs these commands on Linux, macOS, and Windows after downloading the packed fixtures from the build job. Packages whose engines exclude a runtime are omitted from that consumer, and `runtime.test.mjs` skips the entry-point checks for those omitted packages. The consumer installs Vitest 3.2.4 whenever the workspace Vitest version is outside the packed matchers peer range, and also on early Node 20, where Vitest 5 cannot run.
+CI runs these commands on Linux, macOS, and Windows after downloading the packed fixtures from the build job. Packages whose engines exclude a runtime are omitted from that consumer, and `runtime.test.mjs` skips the entry-point checks for those omitted packages. The consumer installs Vitest 3.2.4 whenever the workspace Vitest version is outside the packed matchers peer range, or when that runtime cannot run Vitest 5. When matchers are omitted, the registration test skips and `consumer-types.ts` is an empty module.

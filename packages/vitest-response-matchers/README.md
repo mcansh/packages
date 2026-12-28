@@ -4,6 +4,8 @@ Response assertion matchers for vitest
 
 ## Installation
 
+This package requires Node.js 22.12 or later and Vitest 5.
+
 ```shell
 npm install @mcansh/vitest-response-matchers
 ```

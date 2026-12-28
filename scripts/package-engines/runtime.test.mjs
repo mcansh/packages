@@ -135,69 +135,78 @@ test(
   },
 )
 
-test("vitest-response-matchers: every standalone matcher", async () => {
-  const m = await import("@mcansh/vitest-response-matchers/matchers")
-  assert.equal(m.toHaveBody(new Response("body")).pass, true)
-  assert.equal(
-    m.toHaveStatus(new Response(null, { status: 201 }), 201).pass,
-    true,
-  )
-  assert.equal(
-    m.toHaveStatusText(new Response(null, { statusText: "OK" }), "OK").pass,
-    true,
-  )
-  assert.equal(
-    m.toHaveStrictStatusText(
-      new Response(null, { status: 200, statusText: "OK" }),
-    ).pass,
-    true,
-  )
-  assert.equal(
-    m.toHaveHeader({ headers: { "X-Test": "yes" } }, "X-Test", "yes").pass,
-    true,
-  )
-  assert.equal(
-    m.toHaveCookies({ headers: { "Set-Cookie": "session=abc; Path=/" } }, [
-      "session=abc; Path=/",
-    ]).pass,
-    true,
-  )
-  assert.equal(
-    m.toHaveCookie(
-      { headers: { "Set-Cookie": "session=abc; Path=/" } },
-      { name: "session", value: "abc" },
-    ).pass,
-    true,
-  )
-  assert.equal(
-    (await m.toHaveTextBody(new Response("hello"), "hello")).pass,
-    true,
-  )
-  assert.equal(
-    (await m.toHaveJsonBody(Response.json({ ok: true }), { ok: true })).pass,
-    true,
-  )
-  assert.equal(
-    (
-      await m.toMatchResponse(
+test(
+  "vitest-response-matchers: every standalone matcher",
+  {
+    skip: !Object.hasOwn(
+      consumer.dependencies,
+      "@mcansh/vitest-response-matchers",
+    ),
+  },
+  async () => {
+    const m = await import("@mcansh/vitest-response-matchers/matchers")
+    assert.equal(m.toHaveBody(new Response("body")).pass, true)
+    assert.equal(
+      m.toHaveStatus(new Response(null, { status: 201 }), 201).pass,
+      true,
+    )
+    assert.equal(
+      m.toHaveStatusText(new Response(null, { statusText: "OK" }), "OK").pass,
+      true,
+    )
+    assert.equal(
+      m.toHaveStrictStatusText(
         new Response(null, { status: 200, statusText: "OK" }),
-        {
-          status: 200,
-          statusText: "OK",
-        },
-      )
-    ).pass,
-    true,
-  )
-  assert.equal(
-    (
-      await m.toThrowResponse(
-        () => {
-          throw new Response(null, { status: 404 })
-        },
-        { status: 404 },
-      )
-    ).pass,
-    true,
-  )
-})
+      ).pass,
+      true,
+    )
+    assert.equal(
+      m.toHaveHeader({ headers: { "X-Test": "yes" } }, "X-Test", "yes").pass,
+      true,
+    )
+    assert.equal(
+      m.toHaveCookies({ headers: { "Set-Cookie": "session=abc; Path=/" } }, [
+        "session=abc; Path=/",
+      ]).pass,
+      true,
+    )
+    assert.equal(
+      m.toHaveCookie(
+        { headers: { "Set-Cookie": "session=abc; Path=/" } },
+        { name: "session", value: "abc" },
+      ).pass,
+      true,
+    )
+    assert.equal(
+      (await m.toHaveTextBody(new Response("hello"), "hello")).pass,
+      true,
+    )
+    assert.equal(
+      (await m.toHaveJsonBody(Response.json({ ok: true }), { ok: true })).pass,
+      true,
+    )
+    assert.equal(
+      (
+        await m.toMatchResponse(
+          new Response(null, { status: 200, statusText: "OK" }),
+          {
+            status: 200,
+            statusText: "OK",
+          },
+        )
+      ).pass,
+      true,
+    )
+    assert.equal(
+      (
+        await m.toThrowResponse(
+          () => {
+            throw new Response(null, { status: 404 })
+          },
+          { status: 404 },
+        )
+      ).pass,
+      true,
+    )
+  },
+)

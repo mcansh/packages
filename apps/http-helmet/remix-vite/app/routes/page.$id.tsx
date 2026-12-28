@@ -1,7 +1,6 @@
-import type { LoaderFunctionArgs } from "@remix-run/node"
-import { useLoaderData } from "@remix-run/react"
+import { useLoaderData } from "react-router"
 
-export function loader({ params }: LoaderFunctionArgs) {
+export function loader({ params }: { params: { id?: string } }) {
   if (!params.id) throw Error("No id provided")
   return { id: params.id }
 }

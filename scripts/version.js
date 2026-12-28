@@ -1,15 +1,26 @@
 import { execFileSync } from "node:child_process"
 import path from "node:path"
+import { stdin, stdout } from "node:process"
+import { createInterface } from "node:readline/promises"
 import { pathToFileURL } from "node:url"
 
 import chalk from "chalk"
-import Confirm from "prompt-confirm"
 import semver from "semver"
 
 import {
   getPublishablePackages,
   updatePackageVersions,
 } from "./release-packages.js"
+
+async function confirm(question) {
+  let rl = createInterface({ input: stdin, output: stdout })
+  try {
+    let answer = (await rl.question(question)).trim().toLowerCase()
+    return answer === "" || answer === "y" || answer === "yes"
+  } finally {
+    rl.close()
+  }
+}
 
 const rootDir = path.join(import.meta.dirname, "..")
 
@@ -49,9 +60,9 @@ export async function run(args, directory = rootDir) {
   if (!version) throw new Error(`Invalid version specifier: ${givenVersion}`)
 
   if (!args.includes("--skip-prompt")) {
-    let answer = await new Confirm(
+    let answer = await confirm(
       `Version all ${packages.length} packages as ${version}? [Yn] `,
-    ).run()
+    )
     if (!answer) return
   }
 
