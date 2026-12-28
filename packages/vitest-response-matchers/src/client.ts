@@ -54,10 +54,10 @@ declare namespace matchers {
 }
 
 declare module "vitest" {
-  interface Assertion<T = any> extends matchers.CustomResponseMatchers<
-    any,
-    void
-  > {}
+  interface Assertion<
+    R extends void | Promise<void> = void,
+    T = unknown,
+  > extends matchers.CustomResponseMatchers<any, R> {}
   interface AsymmetricMatchersContaining extends matchers.CustomResponseMatchers<
     any,
     any
