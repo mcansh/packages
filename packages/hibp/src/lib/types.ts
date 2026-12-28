@@ -1,6 +1,18 @@
 import type { Err, Ok, Result } from "better-result"
 import { TaggedError } from "better-result"
 
+/**
+ * @example
+ * ```ts
+ * import { pwnedPassword } from "@mcansh/hibp"
+ *
+ * let result = await pwnedPassword(password)
+ * if (result.isErr()) {
+ *   let error = result.error
+ *   // error.reason is invalid-input, http, invalid-response, cancelled, timeout, or unavailable.
+ * }
+ * ```
+ */
 export class HibpError extends TaggedError("HibpError")<{
   reason:
     | "invalid-input"
@@ -13,6 +25,17 @@ export class HibpError extends TaggedError("HibpError")<{
   status?: number
 }> {}
 
+/**
+ * @example
+ * ```ts
+ * import { pwnedPassword } from "@mcansh/hibp"
+ *
+ * let result = await pwnedPassword(password, {
+ *   timeoutMs: 2000,
+ *   signal: AbortSignal.timeout(2000),
+ * })
+ * ```
+ */
 export interface PwnedPasswordOptions {
   /** Cancel the lookup. */
   signal?: AbortSignal

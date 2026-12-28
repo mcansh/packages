@@ -7,6 +7,18 @@ import { HibpError } from "./types.ts"
 /**
  * Return the number of known exposures, or 0 when absent from the dataset.
  * Return an Err on lookup failure. Never send the password or its complete hash.
+ *
+ * @example
+ * ```ts
+ * import { pwnedPassword } from "@mcansh/hibp"
+ *
+ * let result = await pwnedPassword(password)
+ * if (result.isErr()) {
+ *   // The lookup failed. Handle result.error.reason.
+ * } else if (result.value > 0) {
+ *   // Reject this password.
+ * }
+ * ```
  */
 export async function pwnedPassword(
   password: string,
