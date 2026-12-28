@@ -37,3 +37,11 @@ void matchers.toThrowResponse(voidCallback, { status: 404 })
 expect(response).toHaveJsonBody(undefined)
 // @ts-expect-error -- bigint cannot be serialized as a JSON value.
 expect(response).toHaveJsonBody(1n)
+
+// Verify the augmentation is present without changing normal matcher return types.
+const statusResult: void = expect(response).not.toHaveStatus(404)
+const jsonResult: Promise<void> = expect(response).not.toHaveJsonBody(payload)
+void statusResult
+void jsonResult
+// @ts-expect-error -- status matcher accepts numbers, not strings.
+expect(response).toHaveStatus("200")
