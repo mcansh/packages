@@ -27,3 +27,9 @@ TSX snippet to the export's JSDoc `@example` tag for its usage section.
 3. `pnpm run docs:test` rebuilds the site and checks links and API content.
 
 Git ignores both output directories.
+
+## Package previews
+
+For pull requests targeting `dev`, the [preview workflow](.github/workflows/release-preview.yml)
+runs `pnpx pkg-pr-new publish` after the build. The workflow posts preview links
+for the packages and example apps on the pull request.
