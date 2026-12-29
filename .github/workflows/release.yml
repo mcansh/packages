@@ -9,10 +9,7 @@ on:
       - "!release-manual"
       - "!release-manual-*"
 
-permissions:
-  id-token: write
-  pull-requests: write
-  contents: write
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,6 +20,10 @@ jobs:
     name: 🦋 Changesets Release
     if: github.repository == 'mcansh/packages'
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      pull-requests: write
+      contents: write
     outputs:
       published: ${{ steps.changesets.outputs.published }}
     steps:
@@ -65,8 +66,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
-      issues: read
+      pull-requests: write
+      issues: write
     steps:
       - name: ⬇️ Checkout repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,10 +75,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: 📝 Preview release comments
-        uses: mcansh/release-comment-action@logan/verify-action
+      - name: 📝 Announce releases and close resolved issues
+        uses: mcansh/release-comment-action@dfd347a6cc4fb0a4c6b2194b459d96b525d3a2a1 # logan/verify-action
         with:
-          DRY_RUN: "true"
           PACKAGES: |
             {
               "@mcansh/create-temporary-files": "./packages/create-temporary-files",
