@@ -38,8 +38,6 @@
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "chalk": "^6.0.1",
-    "jsonfile": "^6.2.1",
-    "junit": "^1.4.9",
     "markdown-it": "14.3.4",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
