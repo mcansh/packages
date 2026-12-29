@@ -75,7 +75,7 @@ jobs:
           persist-credentials: false
 
       - name: 📝 Preview release comments
-        uses: mcansh/release-comment-action@logan/multi-package
+        uses: mcansh/release-comment-action@logan/verify-action
         with:
           DRY_RUN: "true"
           PACKAGES: |
