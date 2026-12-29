@@ -169,6 +169,16 @@ jobs:
       - name: 🧪 Run Tests
         run: pnpm run test:ci
 
+      - name: Check the Vitest JUnit report
+        shell: python
+        run: |
+          import xml.etree.ElementTree as ET
+
+          report = ET.parse("coverage/test-report.junit.xml")
+          cases = report.findall("./testsuite/testcase")
+          if not any(case.find("skipped") is None for case in cases):
+              raise SystemExit("Expected at least one executed Vitest test in the JUnit report")
+
       - name: 📤 Upload coverage reports to Codecov
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
