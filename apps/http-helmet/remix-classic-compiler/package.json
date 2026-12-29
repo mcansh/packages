@@ -23,8 +23,7 @@
     "@types/node": "catalog:",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "typescript": "^7.1.2",
-    "wrangler": "4.177.0"
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=22.19"
