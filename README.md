@@ -9,6 +9,12 @@ All packages are packaged underneath the @mcansh scope
 - [url](./packages/url)
 - [vitest-response-matchers](./packages/vitest-response-matchers)
 
+## CI test results
+
+Run `CI=true pnpm run test:ci` to generate `coverage/test-report.junit.xml`.
+CI checks that the XML contains at least one test that ran before uploading
+the results to Codecov.
+
 ## API documentation
 
 Run `pnpm run docs:preview` to build the site and preview it with Wrangler.
@@ -27,9 +33,3 @@ TSX snippet to the export's JSDoc `@example` tag for its usage section.
 3. `pnpm run docs:test` rebuilds the site and checks links and API content.
 
 Git ignores both output directories.
-
-## CI test results
-
-Run `CI=true pnpm run test:ci` to generate `coverage/test-report.junit.xml`.
-CI checks that the XML contains at least one test that ran before uploading
-the results to Codecov.
