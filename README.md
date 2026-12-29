@@ -27,3 +27,9 @@ TSX snippet to the export's JSDoc `@example` tag for its usage section.
 3. `pnpm run docs:test` rebuilds the site and checks links and API content.
 
 Git ignores both output directories.
+
+## Release workflow checks
+
+Run `node --test scripts/release-workflow.spec.mjs` to check release branches,
+publication conditions and the Changesets inputs. The test reads `action.yml`
+from GitHub at the commit pinned in the workflow. It never runs the action.

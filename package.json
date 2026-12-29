@@ -30,6 +30,7 @@
     "docs:test": "pnpm run docs:build && node --test scripts/docs/site.test.ts"
   },
   "dependencies": {
+    "@actions/expressions": "^0.3.62",
     "@changesets/cli": "^3.2.0",
     "@gerrit0/mini-shiki": "3.23.0",
     "@manypkg/get-packages": "^3.1.0",
@@ -48,7 +49,8 @@
     "typedoc": "^0.28.20",
     "typedoc-plugin-markdown": "^4.14.1",
     "vitest": "catalog:",
-    "wrangler": "4.177.0"
+    "wrangler": "4.177.0",
+    "yaml": "2.9.1"
   },
   "devEngines": {
     "packageManager": {

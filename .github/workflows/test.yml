@@ -58,6 +58,9 @@ jobs:
       - name: 🧪 Test release scripts
         run: pnpm run test:release
 
+      - name: Test the release workflow
+        run: node --test scripts/release-workflow.spec.mjs
+
       - name: 📦 Pack packages for engine checks
         id: package-engines
         run: pnpm run test:engines:prepare "$RUNNER_TEMP/package-engines"
