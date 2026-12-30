@@ -21,8 +21,8 @@ Run `pnpm run docs:preview` to build the site and preview it with Wrangler.
 Open `/api/` for the package index. Export pages use paths like
 `/api/url/class/UrlBuilder/`. The site redirects old TypeDoc URLs.
 
-Edit the package README for the package overview. Add a fenced TypeScript or
-TSX snippet to the export's JSDoc `@example` tag for its usage section.
+Add a fenced TypeScript or TSX snippet to the export's JSDoc `@example` tag
+for its usage section.
 
 1. `pnpm run docs:generate` reads the package entry points with TypeDoc and writes
    `build/docs/api.json`. The Markdown plugin and `scripts/docs/generate.ts` turn
