@@ -124,6 +124,16 @@ await expect(response).toMatchResponse(response)
 await expect(response).toMatchResponse({ status: 200, statusText: "OK" })
 ```
 
+### `toHaveBody`
+
+Check if the response has a body. A `null` body fails; an empty string body still passes.
+
+```typescript
+let response = new Response("Hello World!")
+
+expect(response).toHaveBody()
+```
+
 ### `toHaveTextBody`
 
 Check if the response has a specific text body. Use `null` for an absent body and `""` for an empty body. This asynchronous matcher must be awaited and does not consume the original response.
