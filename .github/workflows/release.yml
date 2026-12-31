@@ -9,10 +9,7 @@ on:
       - "!release-manual"
       - "!release-manual-*"
 
-permissions:
-  id-token: write
-  pull-requests: write
-  contents: write
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,6 +20,12 @@ jobs:
     name: 🦋 Changesets Release
     if: github.repository == 'mcansh/packages'
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      pull-requests: write
+      contents: write
+    outputs:
+      published: ${{ steps.changesets.outputs.published }}
     steps:
       - name: ⬇️ Checkout repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,6 +49,7 @@ jobs:
         # PR is merged, the workflow will run again and this action will build +
         # publish to npm & github packages.
       - name: 🚀 PR / Publish
+        id: changesets
         uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           version-script: pnpm run changeset:version
@@ -54,3 +58,30 @@ jobs:
           publish-script: pnpm run changeset:release
           create-github-releases: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  comment:
+    name: 📝 Comment on issues and pull requests
+    if: github.repository == 'mcansh/packages' && needs.release.outputs.published == 'true'
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 📝 Announce releases and close resolved issues
+        uses: mcansh/release-comment-action@dfd347a6cc4fb0a4c6b2194b459d96b525d3a2a1 # logan/verify-action
+        with:
+          PACKAGES: |
+            {
+              "@mcansh/create-temporary-files": "./packages/create-temporary-files",
+              "@mcansh/http-helmet": "./packages/http-helmet",
+              "@mcansh/url": "./packages/url",
+              "@mcansh/vitest-response-matchers": "./packages/vitest-response-matchers"
+            }
