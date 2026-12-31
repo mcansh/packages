@@ -17,7 +17,4 @@ export default defineConfig({
     alwaysBundle: ["change-case"],
   },
   platform: "neutral",
-  define: {
-    "import.meta.vitest": "undefined",
-  },
 })
